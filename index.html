@@ -512,7 +512,8 @@ function backup(){
   p.innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button><h3 style="font:600 26px/1.1 var(--cin);margin:0 0 6px">Sauvegarde</h3>
    <p style="color:var(--dim)">Copie ta collection (${films.size} titres) pour la garder où tu veux, ou colle une sauvegarde pour la restaurer. La restauration ajoute et met à jour les titres, elle ne supprime rien.</p>
    <div class="foot"><button class="btn red" id="copyJson">Copier ma collection</button><span class="ai" id="bkMsg"></span></div>
-   <label class="f" for="imp">Restaurer depuis une sauvegarde</label><textarea id="imp" placeholder="Colle ici le texte copié"></textarea>
+   <label class="f" for="impFile">Importer un fichier de sauvegarde (.json)</label><input type="file" id="impFile" accept=".json,application/json" style="font-size:15px;margin-bottom:6px">
+   <label class="f" for="imp">Ou coller le texte d'une sauvegarde</label><textarea id="imp" placeholder="Colle ici le texte copié"></textarea>
    <div class="foot"><span class="sp"></span><button class="btn" id="doImp">Restaurer</button></div>`;
   $('#sheet').hidden=false;
   backup.json=json;
@@ -555,13 +556,14 @@ document.addEventListener('click',e=>{
   if(d.sadd!==undefined){const o=suggestions.list[+d.sadd];if(!o)return;t.disabled=true;t.textContent='…';
     details(o.x.media_type,o.x.id).then(r=>{save({id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:r.title,year:r.year,genres:r.genres,kind:r.kind,status:'avoir',tier:null,interest:0,reco:'Suggestion',note:'',syn:r.synopsis,dir:r.director,poster:r.poster,tmdb:r.tmdb,order:maxOrder('avoir')+10,added:Date.now()});t.textContent='Ajouté'}).catch(()=>{t.disabled=false;t.textContent='+ À voir'});return}
   if(t.id==='copyJson'){navigator.clipboard.writeText(backup.json).then(()=>$('#bkMsg').textContent='Copié dans le presse-papiers.',()=>{$('#imp').value=backup.json;$('#imp').select();$('#bkMsg').textContent='Copie bloquée : le texte est sélectionné ci-dessous, copie-le à la main.'});return}
-  if(t.id==='doImp'){try{const a=JSON.parse($('#imp').value);if(!Array.isArray(a))throw 0;let n=0;a.forEach(f=>{if(f&&f.id&&f.title&&['vu','avoir','eviter'].includes(f.status)){save(f);n++}});closeSheet();toast(n+' titres restaurés')}catch(err){$('#bkMsg').textContent='Ce texte n\'est pas une sauvegarde valide.'}return}
+  if(t.id==='doImp'){try{const a=JSON.parse($('#imp').value);if(!Array.isArray(a))throw 0;const n=importArr(a);closeSheet();toast(n+' titres restaurés')}catch(err){$('#bkMsg').textContent='Ce texte n\'est pas une sauvegarde valide.'}return}
 });
 document.addEventListener('submit',async e=>{if(e.target.id!=='loginForm')return;e.preventDefault();const em=$('#email').value.trim();$('#loginMsg').textContent='Envoi…';const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});$('#loginMsg').textContent=error?'Erreur : '+error.message:'C\'est envoyé ! Ouvre le lien reçu par e-mail sur cet appareil.'});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 document.addEventListener('input',e=>{if(e.target.id==='q')render();if(e.target.id==='fTitle'||e.target.id==='fYear')refreshPoster();if(e.target.id==='fTitle'&&$('#panel').dataset.new==='1'&&tmdbKey()){clearTimeout(aiFill.t);aiFill.t=setTimeout(()=>aiFill(true),450)}});
-document.addEventListener('change',e=>{if(e.target.id==='kind'||e.target.id==='reco')render()});
+function importArr(a){let n=0;a.forEach(f=>{if(f&&f.id&&f.title&&['vu','avoir','eviter'].includes(f.status)){films.set(f.id,f);const o=pend();o[f.id]=f;setPend(o);n++}});cacheSave();render();flush();return n}
+document.addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.files[0]){e.target.files[0].text().then(t=>{const a=JSON.parse(t);if(!Array.isArray(a))throw 0;const n=importArr(a);closeSheet();toast(n+' titres importés')}).catch(()=>{$('#bkMsg').textContent='Ce fichier n\'est pas une sauvegarde valide.'});return}if(e.target.id==='kind'||e.target.id==='reco')render()});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['avoir','vu','eviter'].includes(h)){view=h;render()}});
 
 /* boot */
