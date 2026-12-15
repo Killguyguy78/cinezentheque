@@ -321,7 +321,8 @@ async function flush(){
     if(dels.length){const {error}=await sb.from('films').delete().in('id',dels);if(error)throw error}
     const now=pend();ids.forEach(i=>{if(JSON.stringify(now[i])===JSON.stringify(o[i]))delete now[i]});setPend(now);
     if(mode==='offline'){mode='online';setStatus('')}
-  }catch(e){mode='offline';setStatus('Hors connexion : tes changements seront envoyés dès que possible.')}
+    flush.err='';
+  }catch(e){flush.err=(e&&(e.message||e.code))||String(e);mode='offline';setStatus('Pas encore envoyé en ligne ('+Object.keys(pend()).length+' changements) : '+flush.err)}
 }
 function queue(id,f){const o=pend();o[id]=f;setPend(o);clearTimeout(queue.t);queue.t=setTimeout(flush,300)}
 async function save(f){films.set(f.id,f);cacheSave();render();queue(f.id,f)}
@@ -330,7 +331,7 @@ async function pull(){
   if(!sb||!user)return;
   await flush();
   const all=[];let from=0;
-  while(true){const {data,error}=await sb.from('films').select('id,data').range(from,from+999);if(error){setStatus('Impossible de joindre ta collection en ligne : copie de cet appareil affichée.');return}all.push(...data);if(data.length<1000)break;from+=1000}
+  while(true){const {data,error}=await sb.from('films').select('id,data').range(from,from+999);if(error){pull.err=error.message;setStatus('Lecture en ligne impossible : '+error.message);return}all.push(...data);if(data.length<1000)break;from+=1000}
   if(!all.length&&!pull.seeded){pull.seeded=true;return seedImport()}
   const o=pend();films=new Map();all.forEach(r=>films.set(r.id,{...r.data,id:r.id}));
   Object.entries(o).forEach(([i,f])=>f?films.set(i,f):films.delete(i));
@@ -496,7 +497,7 @@ function settings(){
   const p=$('#panel');p.dataset.new='';
   const miss=[...films.values()].filter(f=>!f.tmdb&&!f.noTmdb).length;
   p.innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button><h3 style="font:600 26px/1.1 var(--cin);margin:0 0 6px">Réglages</h3>
-   ${user?`<p class="sub">Connecté : ${esc(user.email||'')}</p>`:''}
+   ${user?`<p class="sub">Connecté : ${esc(user.email||'')}<br>Synchro : ${Object.keys(pend()).length} changement(s) en attente d'envoi${flush.err?' · erreur : '+esc(flush.err):''}${pull.err?' · lecture : '+esc(pull.err):''}</p><div class="foot" style="margin-top:0"><button class="btn" id="syncNow">Synchroniser maintenant</button></div>`:''}
    <label class="f" for="tKey">Clé TMDB</label><input type="text" id="tKey" value="${esc(tmdbKey())}" autocomplete="off" placeholder="Clé API v3 ou jeton de lecture">
    <div class="foot"><button class="btn" id="saveKey">Enregistrer la clé</button></div>
    <label class="f">Affiches et fiches TMDB</label><p class="sub" style="margin:0">${miss} titres sans lien TMDB.</p><div class="prog"><i id="bfBar"></i></div><p class="ai" id="bfMsg"></p>
@@ -536,6 +537,7 @@ document.addEventListener('click',e=>{
   if(t.id==='setBtn'){settings();return}
   if(t.id==='saveKey'){const k=$('#tKey').value.trim();try{localStorage.setItem('cz.tmdb',k)}catch(e){}if(sb&&user)sb.auth.updateUser({data:{tmdb:k}}).catch(()=>{});settings();render();toast('Clé TMDB enregistrée');return}
   if(t.id==='bfBtn'){backfill(t);return}
+  if(t.id==='syncNow'){t.textContent='…';pull().then(()=>settings());return}
   if(t.id==='dlJson'){const b=new Blob([JSON.stringify([...films.values()],null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='cinezentheque-'+new Date().toLocaleDateString('fr-CA')+'.json';a.click();return}
   if(t.id==='logout'){sb.auth.signOut().then(()=>{user=null;films=new Map();try{localStorage.removeItem(CACHE);localStorage.removeItem(PEND)}catch(e){}closeSheet();render()});return}
   if(t.id==='close'||t.id==='cancel'){closeSheet();return}
