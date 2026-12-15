@@ -533,7 +533,7 @@ document.addEventListener('click',e=>{
   if(t.id==='suggBtn'){suggestions();return}
   if(t.id==='backupBtn'){backup();return}
   if(t.id==='setBtn'){settings();return}
-  if(t.id==='saveKey'){try{localStorage.setItem('cz.tmdb',$('#tKey').value.trim())}catch(e){}settings();render();toast('Clé TMDB enregistrée');return}
+  if(t.id==='saveKey'){const k=$('#tKey').value.trim();try{localStorage.setItem('cz.tmdb',k)}catch(e){}if(sb&&user)sb.auth.updateUser({data:{tmdb:k}}).catch(()=>{});settings();render();toast('Clé TMDB enregistrée');return}
   if(t.id==='bfBtn'){backfill(t);return}
   if(t.id==='dlJson'){const b=new Blob([JSON.stringify([...films.values()],null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='cinezentheque-'+new Date().toLocaleDateString('fr-CA')+'.json';a.click();return}
   if(t.id==='logout'){sb.auth.signOut().then(()=>{user=null;films=new Map();try{localStorage.removeItem(CACHE);localStorage.removeItem(PEND)}catch(e){}closeSheet();render()});return}
@@ -571,10 +571,11 @@ if(had){mode='cache';render();setStatus('')}else render();
   if(!(CFG.supabaseUrl&&CFG.supabaseAnon&&window.supabase)){mode='local';
     if(!had){try{const r=await fetch('films.json');const a=await r.json();a.forEach(f=>films.set(f.id,f));cacheSave()}catch(e){}}
     setStatus('Mode local : synchro pas encore configurée.');render();return}
+  const syncKey=()=>{try{const k=user&&user.user_metadata&&user.user_metadata.tmdb;if(k&&!localStorage.getItem('cz.tmdb'))localStorage.setItem('cz.tmdb',k)}catch(e){}};
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnon,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'implicit'}});
   const {data}=await sb.auth.getSession(); user=data.session&&data.session.user||null;
-  sb.auth.onAuthStateChange((ev,ses)=>{const u=ses&&ses.user||null;const changed=(u&&u.id)!==(user&&user.id);user=u;if(changed){if(user){$('#acct').textContent='Synchronisé · '+(user.email||'');pull()}else render()}});
-  if(user){$('#acct').textContent='Synchronisé · '+(user.email||'');pull()}else render();
+  sb.auth.onAuthStateChange((ev,ses)=>{const u=ses&&ses.user||null;const changed=(u&&u.id)!==(user&&user.id);user=u;if(changed){if(user){syncKey();$('#acct').textContent='Synchronisé · '+(user.email||'');pull()}else render()}});
+  if(user){syncKey();$('#acct').textContent='Synchronisé · '+(user.email||'');pull()}else render();
   if(location.hash.includes('access_token'))history.replaceState(null,'',location.pathname+'#avoir');
   addEventListener('online',flush);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
