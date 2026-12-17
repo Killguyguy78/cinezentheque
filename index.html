@@ -134,6 +134,15 @@ label.f{display:block;margin:14px 0 6px;font-size:13px;color:var(--dim)}
 .foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center}
 .foot .sp{flex:1}
 .danger{color:#e06a78}
+.po .vt{position:absolute;top:5%;right:6%;z-index:1;font:600 11px/1 'Jost',sans-serif;color:var(--gold);background:#000000b3;padding:4px 6px;visibility:visible!important}
+.row .po .vt{display:none}
+.rec{white-space:nowrap}
+.gi{text-align:left}
+.gc{margin-top:6px;font-size:12px}
+.st{display:inline-block;padding:2px 7px;border:1px solid var(--line);color:var(--dim)}
+.st.vu{border-color:var(--red);color:#f0c9cf}
+.st.av{border-color:var(--gold);color:var(--gold)}
+nav button{padding:0 2px}
 .po.img{background:#111 center/cover no-repeat}
 .po.img::before,.po.img::after{display:none}
 .po.img .pt,.po.img .py{visibility:hidden}
@@ -179,6 +188,7 @@ label.f{display:block;margin:14px 0 6px;font-size:13px;color:var(--dim)}
     <nav role="tablist">
       <button role="tab" data-v="avoir" aria-selected="true">À voir<b id="cAvoir"></b></button>
       <button role="tab" data-v="vu" aria-selected="false">Vus<b id="cVu"></b></button>
+      <button role="tab" data-v="tous" aria-selected="false">Tous<b id="cTous"></b></button>
       <button role="tab" data-v="eviter" aria-selected="false">À éviter<b id="cEviter"></b></button>
     </nav>
     <div class="chips" id="chips"></div>
@@ -221,7 +231,7 @@ const CACHE='cine.films.v1';
 const CFG=window.CZ_CONFIG||{};
 let films=new Map(), sb=null, user=null, mode='init';
 const tmdbKey=()=>{try{return localStorage.getItem('cz.tmdb')||CFG.tmdbKey||''}catch(e){return CFG.tmdbKey||''}};
-let view=location.hash.slice(1)||'avoir'; if(!['avoir','vu','eviter'].includes(view))view='avoir';
+let view=location.hash.slice(1)||'avoir'; if(!['avoir','vu','tous','eviter'].includes(view))view='avoir';
 let fGenre='', undo=null;
 
 function poster(f,cls=''){
@@ -232,7 +242,7 @@ function poster(f,cls=''){
   const scale=len>34?.62:len>22?.75:len>12?.9:1;
   const img=/^\/[\w.-]+\.(jpg|jpeg|png|webp)$/i.test(f.poster||'')?`;background-image:url(https://image.tmdb.org/t/p/w342${f.poster})`:'';
   return `<div class="po ${cls}${img?' img':''}" style="--mix:${mix(f.genres)};--pf:${font};--fsk:${scale}${img}">`+
-    (f.kind==='serie'?'<span class="pk">SÉRIE</span>':'')+
+    (f.kind==='serie'?'<span class="pk">SÉRIE</span>':'')+vtag(f)+
     `<div class="pt" style="font-size:min(calc(var(--fs,22px)*${scale}),${fit}cqw)">${esc(f.title)}</div>`+
     `<div class="py">${f.year?esc(f.year):''}${f.genres&&f.genres.length?(f.year?' · ':'')+esc(f.genres.slice(0,2).join(' · ').toUpperCase()):''}</div></div>`;
 }
@@ -242,6 +252,18 @@ function compo(gs){
   const w=W[Math.min(gs.length,4)-1], ws=gs.map((g,i)=>w[i]??8);
   return '<div class="cbar">'+gs.map((g,i)=>`<span style="flex:${ws[i]};background:${GC[g]||'#555'};opacity:${OP[i]??.3}"></span>`).join('')+'</div><div class="cl">'+
     gs.map((g,i)=>`<button data-gup="${esc(g)}" ${i?'':'disabled'} title="${i?'Rendre plus important':'Genre principal'}" style="--gc:${GC[g]||'#555'};--op:${OP[i]??.3}"><i></i>${esc(g)}<small>${i?ws[i]+' %':'principal · '+ws[i]+' %'}</small>${i?'<em>▲</em>':''}</button>`).join('')+'</div>';
+}
+const vt=f=>typeof f.vote==='number'&&f.vote>0?f.vote.toFixed(1).replace('.',','):'';
+const vtag=f=>vt(f)?`<span class="vt" title="Note TMDB">★ ${vt(f)}</span>`:'';
+let tSort='vote';
+function renderTous(){
+  const list=[...filtered('vu'),...filtered('avoir')];
+  if(!list.length)return '<p class="empty-msg">Aucun film ne correspond à ces filtres.</p>';
+  const by={vote:(a,b)=>(b.vote||0)-(a.vote||0),titre:(a,b)=>a.title.localeCompare(b.title,'fr'),annee:(a,b)=>(b.year||0)-(a.year||0)}[tSort];
+  list.sort((a,b)=>by(a,b)||a.title.localeCompare(b.title,'fr'));
+  const lab=f=>f.status==='vu'?`<span class="st vu">Vu${f.tier?' · '+esc(f.tier):''}</span>`:'<span class="st av">À voir</span>';
+  return `<section class="sec"><h2>Tous tes films</h2><p class="sub">Tes films vus et à voir réunis. Trier par :</p><div class="seg" id="tSort" style="margin-bottom:16px">${[['vote','Note TMDB'],['titre','Titre'],['annee','Année']].map(([k,l])=>`<button data-ts="${k}" aria-pressed="${tSort===k}">${l}</button>`).join('')}</div><div class="grid">`+
+    list.map(f=>`<button data-id="${esc(f.id)}" aria-label="${esc(f.title)}" class="gi">${poster(f)}<div class="gc">${lab(f)}</div></button>`).join('')+'</div></section>';
 }
 function marks(i){if(i<0)return '<span class="marks tiede" title="Envie tiède">~ tiède</span>';if(!i)return '';return `<span class="marks" title="Envie ${i}/5">${'✦'.repeat(i)}</span>`}
 
@@ -256,6 +278,7 @@ function render(){
   $('#cAvoir').textContent=all.filter(f=>f.status==='avoir').length;
   $('#cVu').textContent=all.filter(f=>f.status==='vu').length;
   $('#cEviter').textContent=all.filter(f=>f.status==='eviter').length;
+  $('#cTous').textContent=all.filter(f=>f.status!=='eviter').length;
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
   // reco select
   const recos=[...new Set(all.map(f=>f.reco).filter(Boolean))].sort();
@@ -269,6 +292,7 @@ function render(){
   if(mode!=='init'&&!all.length){v.innerHTML='<p class="empty-msg">Ta Ciné-Zenthèque est vide. Ajoute un premier film avec le bouton « + Ajouter ».</p>';return}
   if(view==='avoir')v.innerHTML=renderAvoir();
   else if(view==='vu')v.innerHTML=renderVu();
+  else if(view==='tous')v.innerHTML=renderTous();
   else v.innerHTML=renderEviter();
 }
 
@@ -278,7 +302,7 @@ function renderAvoir(){
   const top=list[0], rest=list;
   const hero=`<section class="hero"><button class="open-h" data-id="${esc(top.id)}" aria-label="Ouvrir ${esc(top.title)}">${poster(top)}</button>
    <div><h2>Prochaine séance · n° 1 de ta liste</h2><h3>${esc(top.title)}</h3>
-   <p>${[top.year,(top.genres||[]).join(', ')].filter(Boolean).map(esc).join(' · ')}</p>
+   <p>${[top.year,(top.genres||[]).join(', ')].filter(Boolean).map(esc).join(' · ')}${vt(top)?` · <span style="color:var(--gold)">★ ${vt(top)} sur TMDB</span>`:''}</p>
    ${top.reco?`<p>Recommandé par <span style="color:var(--gold)">${esc(top.reco)}</span></p>`:''}
    ${top.syn?`<p>${esc(top.syn)}</p>`:''}
    <div class="acts"><button class="btn red" data-seen="${esc(top.id)}">Je l'ai vu</button><button class="btn" data-id="${esc(top.id)}">Détails</button></div></div></section>`;
@@ -287,7 +311,7 @@ function renderAvoir(){
     next.map((f,i)=>`<button data-id="${esc(f.id)}" aria-label="${esc(f.title)}">${poster(f)}<div class="cap"><span class="k">${i+2}</span><span class="m">${marks(f.interest)}${f.reco?`<br><span style="color:var(--gold)">reco ${esc(f.reco)}</span>`:''}</span></div></button>`).join('')+'</div></section>':'';
   return hero+top10+`<section class="sec"><h2>Toute ta liste, par priorité</h2><p class="sub">Monte ou descends un film avec les flèches. ✦ = ton envie de départ.</p><ol class="list">`+
     rest.map((f,i)=>`<li class="row"><span class="n">${i+1}</span><button data-id="${esc(f.id)}" aria-label="Ouvrir ${esc(f.title)}">${poster(f)}</button>
-     <button data-id="${esc(f.id)}" style="text-align:left"><div class="t">${esc(f.title)}</div><div class="m">${[f.year,(f.genres||[]).slice(0,2).join(', ')].filter(Boolean).map(esc).join(' · ')}${f.reco?` · <span class="rec">reco ${esc(f.reco)}</span>`:''} ${marks(f.interest)}</div>${f.syn?`<div class="syn">${esc(f.syn)}</div>`:''}</button>
+     <button data-id="${esc(f.id)}" style="text-align:left"><div class="t">${esc(f.title)}</div><div class="m">${[f.year,(f.genres||[]).slice(0,2).join(', ')].filter(Boolean).map(esc).join(' · ')}${vt(f)?` · <span class="rec">★ ${vt(f)}</span>`:''}${f.reco?` · <span class="rec">reco ${esc(f.reco)}</span>`:''} ${marks(f.interest)}</div>${f.syn?`<div class="syn">${esc(f.syn)}</div>`:''}</button>
      <span class="mv"><button data-up="${esc(f.id)}" aria-label="Monter" ${i?'':'disabled'}>▲</button><button data-down="${esc(f.id)}" aria-label="Descendre" ${i<rest.length-1?'':'disabled'}>▼</button></span></li>`).join('')+'</ol>'+(tmdbKey()?'<p style="margin-top:18px"><button class="link" id="suggBtn">Manque d\'idées ? Suggestions selon tes films préférés</button></p>':'')+'</section>';
 }
 function renderVu(){
@@ -370,7 +394,7 @@ function openSheet(f,isNew){
   const p=$('#panel');
   const tierBtns=TIERS.map(([t,lab])=>`<button data-tier="${t}" aria-pressed="${(edit.tier||'?')===t}" title="${lab}">${t}</button>`).join('');
   p.innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button>
-   <div class="ph"><div id="pp">${poster(edit)}</div><div><h3 id="ptitle">${isNew?'Nouveau film':esc(edit.title)}</h3><p id="psub">${isNew?'Tape son titre et choisis-le dans les propositions TMDB.':[edit.year,edit.dir].filter(Boolean).map(esc).join(' · ')}</p>${!isNew&&edit.syn?`<p style="margin-top:8px;color:var(--ink);font-style:italic">${esc(edit.syn)}</p>`:''}</div></div>
+   <div class="ph"><div id="pp">${poster(edit)}</div><div><h3 id="ptitle">${isNew?'Nouveau film':esc(edit.title)}</h3><p id="psub">${isNew?'Tape son titre et choisis-le dans les propositions TMDB.':[edit.year,edit.dir,vt(edit)?'★ '+vt(edit)+' / 10 sur TMDB':''].filter(Boolean).map(esc).join(' · ')}</p>${!isNew&&edit.syn?`<p style="margin-top:8px;color:var(--ink);font-style:italic">${esc(edit.syn)}</p>`:''}</div></div>
    <label class="f">Composition</label><div id="compo">${compo(edit.genres)}</div>
    <label class="f" for="fTitle">Titre</label><input type="text" id="fTitle" value="${esc(edit.title)}" autocomplete="off">
    ${tmdbKey()?'<div class="foot" style="margin-top:10px"><button class="btn" id="aiFill">Chercher sur TMDB</button><span class="ai" id="aiMsg">'+(isNew?'Tape le titre, les propositions apparaissent.':'')+'</span></div><div class="picks" id="picks"></div>':''}
@@ -446,14 +470,14 @@ async function details(type,id){
   const d=await tmdb(`/${type}/${id}`,{append_to_response:'credits'});
   const dir=type==='movie'?((d.credits&&d.credits.crew)||[]).filter(c=>c.job==='Director').map(c=>c.name).slice(0,2).join(', '):(d.created_by||[]).map(c=>c.name).slice(0,2).join(', ');
   let syn=(d.overview||'').trim(); if(syn.length>220){const c=syn.slice(0,220);syn=c.slice(0,Math.max(c.lastIndexOf('. ')+1,c.lastIndexOf(' ')))+(c.lastIndexOf('. ')>80?'':'…')}
-  return {title:d.title||d.name,year:yr(d),kind:type==='tv'?'serie':'film',genres:mapG((d.genres||[]).map(g=>g.id)),director:dir,synopsis:syn,poster:okPath(d.poster_path)?d.poster_path:'',tmdb:{type,id:d.id}};
+  return {title:d.title||d.name,year:yr(d),kind:type==='tv'?'serie':'film',genres:mapG((d.genres||[]).map(g=>g.id)),director:dir,synopsis:syn,poster:okPath(d.poster_path)?d.poster_path:'',tmdb:{type,id:d.id},vote:Math.round((d.vote_average||0)*10)/10,votes:d.vote_count||0};
 }
 function applyPick(r){
   if(r.title)$('#fTitle').value=String(r.title);
   $('#fYear').value=r.year?(parseInt(r.year,10)||''):'';
   if(r.director)$('#fDir').value=String(r.director);
   if(r.synopsis)$('#fSyn').value=String(r.synopsis);
-  if(r.poster!==undefined)edit.poster=r.poster; if(r.tmdb)edit.tmdb=r.tmdb;
+  if(r.poster!==undefined)edit.poster=r.poster; if(r.tmdb)edit.tmdb=r.tmdb; if(r.vote!==undefined){edit.vote=r.vote;edit.votes=r.votes}
   if(r.kind==='serie'||r.kind==='film'){edit.kind=r.kind;document.querySelectorAll('#fKind button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===r.kind))}
   if(Array.isArray(r.genres)){const g=r.genres.filter(x=>GENRES.includes(x));if(g.length){edit.genres=g;$('#compo').innerHTML=compo(g);document.querySelectorAll('#fGenres button').forEach(x=>x.setAttribute('aria-pressed',g.includes(x.dataset.gn)))}}
   refreshPoster();
@@ -486,12 +510,24 @@ async function backfill(btn){
       let r=await searchT(q);
       const want=f.kind==='serie'?'tv':'movie';
       let best=r.find(x=>x.media_type===want&&f.year&&Math.abs((yr(x)||0)-f.year)<=1)||r.find(x=>x.media_type===want)||r[0];
-      if(best){save({...f,tmdb:{type:best.media_type,id:best.id},poster:okPath(best.poster_path)?best.poster_path:(f.poster||''),year:f.year||yr(best)});ok++}
+      if(best){save({...f,tmdb:{type:best.media_type,id:best.id},poster:okPath(best.poster_path)?best.poster_path:(f.poster||''),year:f.year||yr(best),vote:Math.round((best.vote_average||0)*10)/10,votes:best.vote_count||0});ok++}
       else save({...f,noTmdb:true});
     }catch(e){if(String(e.message).includes('401')){msg.textContent='Clé TMDB refusée.';btn.disabled=false;return}}
     await new Promise(r=>setTimeout(r,120));
   }
   msg.textContent=`Terminé : ${ok} affiches trouvées sur ${todo.length}. Vérifie les films qui ont une affiche surprenante (titre ambigu) et corrige-les avec « Chercher sur TMDB ».`;btn.disabled=false;
+}
+async function refreshVotes(btn){
+  const todo=[...films.values()].filter(f=>f.tmdb&&f.tmdb.id);
+  const bar=$('#bfBar'), msg=$('#bfMsg'); btn.disabled=true; let ok=0;
+  for(let i=0;i<todo.length;i++){
+    const f=films.get(todo[i].id); if(!f)continue;
+    msg.textContent=`Notes : ${i+1} / ${todo.length} : ${f.title}`; bar.style.width=((i+1)/todo.length*100)+'%';
+    try{const d=await tmdb(`/${f.tmdb.type}/${f.tmdb.id}`);const v=Math.round((d.vote_average||0)*10)/10;if(v!==f.vote||d.vote_count!==f.votes){save({...films.get(f.id),vote:v,votes:d.vote_count||0})}ok++}
+    catch(e){if(String(e.message).includes('401')){msg.textContent='Clé TMDB refusée.';btn.disabled=false;return}}
+    await new Promise(r=>setTimeout(r,80));
+  }
+  msg.textContent=`Terminé : notes à jour pour ${ok} titres.`;btn.disabled=false;
 }
 function settings(){
   const p=$('#panel');p.dataset.new='';
@@ -501,7 +537,7 @@ function settings(){
    <label class="f" for="tKey">Clé TMDB</label><input type="text" id="tKey" value="${esc(tmdbKey())}" autocomplete="off" placeholder="Clé API v3 ou jeton de lecture">
    <div class="foot"><button class="btn" id="saveKey">Enregistrer la clé</button></div>
    <label class="f">Affiches et fiches TMDB</label><p class="sub" style="margin:0">${miss} titres sans lien TMDB.</p><div class="prog"><i id="bfBar"></i></div><p class="ai" id="bfMsg"></p>
-   <div class="foot"><button class="btn red" id="bfBtn" ${miss&&tmdbKey()?'':'disabled'}>Récupérer les affiches manquantes</button></div>
+   <div class="foot"><button class="btn red" id="bfBtn" ${miss&&tmdbKey()?'':'disabled'}>Récupérer les affiches manquantes</button><button class="btn" id="vtBtn" ${tmdbKey()?'':'disabled'}>Mettre à jour les notes TMDB</button></div>
    <label class="f">Sauvegarde</label>
    <div class="foot" style="margin-top:0"><button class="btn" id="dlJson">Télécharger ma collection</button><button class="btn" id="backupBtn">Copier / restaurer</button></div>
    ${user?'<div class="foot"><button class="btn danger" id="logout">Se déconnecter</button></div>':''}`;
@@ -537,6 +573,8 @@ document.addEventListener('click',e=>{
   if(t.id==='setBtn'){settings();return}
   if(t.id==='saveKey'){const k=$('#tKey').value.trim();try{localStorage.setItem('cz.tmdb',k)}catch(e){}if(sb&&user)sb.auth.updateUser({data:{tmdb:k}}).catch(()=>{});settings();render();toast('Clé TMDB enregistrée');return}
   if(t.id==='bfBtn'){backfill(t);return}
+  if(t.id==='vtBtn'){refreshVotes(t);return}
+  if(d.ts){tSort=d.ts;render();return}
   if(t.id==='syncNow'){t.textContent='…';pull().then(()=>settings());return}
   if(t.id==='dlJson'){const b=new Blob([JSON.stringify([...films.values()],null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='cinezentheque-'+new Date().toLocaleDateString('fr-CA')+'.json';a.click();return}
   if(t.id==='logout'){sb.auth.signOut().then(()=>{user=null;films=new Map();try{localStorage.removeItem(CACHE);localStorage.removeItem(PEND)}catch(e){}closeSheet();render()});return}
@@ -556,7 +594,7 @@ document.addEventListener('click',e=>{
   if(t.id==='ok'){commit();return}
   if(t.id==='del'){if(t.dataset.sure){const f=films.get(edit.id);closeSheet();remove(f.id);toast(`« ${f.title} » supprimé`,()=>save(f))}else{t.dataset.sure='1';t.textContent='Confirmer la suppression'}return}
   if(d.sadd!==undefined){const o=suggestions.list[+d.sadd];if(!o)return;t.disabled=true;t.textContent='…';
-    details(o.x.media_type,o.x.id).then(r=>{save({id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:r.title,year:r.year,genres:r.genres,kind:r.kind,status:'avoir',tier:null,interest:0,reco:'Suggestion',note:'',syn:r.synopsis,dir:r.director,poster:r.poster,tmdb:r.tmdb,order:maxOrder('avoir')+10,added:Date.now()});t.textContent='Ajouté'}).catch(()=>{t.disabled=false;t.textContent='+ À voir'});return}
+    details(o.x.media_type,o.x.id).then(r=>{save({id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:r.title,year:r.year,genres:r.genres,kind:r.kind,status:'avoir',tier:null,interest:0,reco:'Suggestion',note:'',syn:r.synopsis,dir:r.director,poster:r.poster,tmdb:r.tmdb,vote:r.vote,votes:r.votes,order:maxOrder('avoir')+10,added:Date.now()});t.textContent='Ajouté'}).catch(()=>{t.disabled=false;t.textContent='+ À voir'});return}
   if(t.id==='copyJson'){navigator.clipboard.writeText(backup.json).then(()=>$('#bkMsg').textContent='Copié dans le presse-papiers.',()=>{$('#imp').value=backup.json;$('#imp').select();$('#bkMsg').textContent='Copie bloquée : le texte est sélectionné ci-dessous, copie-le à la main.'});return}
   if(t.id==='doImp'){try{const a=JSON.parse($('#imp').value);if(!Array.isArray(a))throw 0;const n=importArr(a);closeSheet();toast(n+' titres restaurés')}catch(err){$('#bkMsg').textContent='Ce texte n\'est pas une sauvegarde valide.'}return}
 });
@@ -566,7 +604,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden
 document.addEventListener('input',e=>{if(e.target.id==='q')render();if(e.target.id==='fTitle'||e.target.id==='fYear')refreshPoster();if(e.target.id==='fTitle'&&$('#panel').dataset.new==='1'&&tmdbKey()){clearTimeout(aiFill.t);aiFill.t=setTimeout(()=>aiFill(true),450)}});
 function importArr(a){let n=0;a.forEach(f=>{if(f&&f.id&&f.title&&['vu','avoir','eviter'].includes(f.status)){films.set(f.id,f);const o=pend();o[f.id]=f;setPend(o);n++}});cacheSave();render();flush();return n}
 document.addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.files[0]){e.target.files[0].text().then(t=>{const a=JSON.parse(t);if(!Array.isArray(a))throw 0;const n=importArr(a);closeSheet();toast(n+' titres importés')}).catch(()=>{$('#bkMsg').textContent='Ce fichier n\'est pas une sauvegarde valide.'});return}if(e.target.id==='kind'||e.target.id==='reco')render()});
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['avoir','vu','eviter'].includes(h)){view=h;render()}});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['avoir','vu','tous','eviter'].includes(h)){view=h;render()}});
 
 /* boot */
 const had=cacheLoad();
