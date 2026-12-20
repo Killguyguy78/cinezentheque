@@ -267,7 +267,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .sr .sx small{font-size:12px;color:var(--dim)}
 .sr .sx em{font-style:italic;font-size:13px;color:#cfc6b6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sr .st{align-self:flex-start;margin-top:3px;font-size:11px;padding:2px 7px}
-.sr .po>*{display:none!important}
+.sr .po>*:not(.gs){display:none!important}
 .sr .sadd{flex:none;height:38px;padding:0 12px;font-size:13px}
 button.ci{text-align:left;align-items:stretch}
 .gt{position:relative;display:block}
@@ -294,6 +294,8 @@ button.ci{text-align:left;align-items:stretch}
 .tiers2 button[aria-pressed=true]{background:var(--tc)!important;color:#141010!important;border-color:#fff8!important}
 .tiers2 button[aria-pressed=true] b{color:#141010!important}
 .tiers2 button b{color:var(--tc)!important}
+.po .gs{position:absolute;left:0;right:0;bottom:0;height:5px;z-index:2;visibility:visible!important}
+.po.img .gs{height:6px}
 </style>
 </head>
 <body>
@@ -360,8 +362,11 @@ function poster(f,cls=''){
   return `<div class="po ${cls}${img?' img':''}" style="--mix:${mix(f.genres)};--pf:${font};--fsk:${scale}${img}">`+
     (f.kind==='serie'?'<span class="pk">SÉRIE</span>':'')+vtag(f)+
     `<div class="pt" style="font-size:min(calc(var(--fs,22px)*${scale}),${fit}cqw)">${esc(f.title)}</div>`+
-    `<div class="py">${f.year?esc(f.year):''}${f.genres&&f.genres.length?(f.year?' · ':'')+esc(f.genres.slice(0,2).join(' · ').toUpperCase()):''}</div></div>`;
+    `<div class="py">${f.year?esc(f.year):''}${f.genres&&f.genres.length?(f.year?' · ':'')+esc(f.genres.slice(0,2).join(' · ').toUpperCase()):''}</div>${gstrip(f.genres)}</div>`;
 }
+function gstrip(gs){gs=(gs||[]).filter(g=>GC[g]).slice(0,3);if(!gs.length)return '';
+  const w=W[gs.length-1];let a=0;const st=gs.map((g,i)=>{const s=`${GC[g]} ${a}% ${a+w[i]}%`;a+=w[i];return s}).join(',');
+  return `<span class="gs" title="${esc(gs.join(', '))}" style="background:linear-gradient(90deg,${st})"></span>`}
 const W=[[100],[65,35],[50,30,20],[42,26,18,14]], OP=[1,.7,.5,.38];
 function compo(gs){
   gs=gs||[]; if(!gs.length)return '<p class="sub" style="margin:0">Aucun genre choisi pour l\'instant.</p>';
