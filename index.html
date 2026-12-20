@@ -283,7 +283,7 @@ button.ci{text-align:left;align-items:stretch}
 .infop p{margin:4px 0 6px;font-size:15px;line-height:1.45;color:var(--ink)}
 .infop ul.dots{list-style:none;padding-left:0}.infop ul.dots li{display:flex;align-items:center}
 .vb{display:inline-block;position:relative;width:34px;height:2px;background:#ffffff26;margin-left:6px;vertical-align:middle;border-radius:2px;overflow:hidden}
-.vb>i{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
+.vb>i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#d9d2c5}
 .po .vt{display:flex;flex-direction:column;align-items:stretch}
 .po .vt .vb{display:block;width:100%;margin:4px 0 0;height:2px;background:#ffffff33}
 </style>
@@ -364,7 +364,7 @@ const vt=f=>typeof f.vote==='number'&&f.vote>0?f.vote.toFixed(1).replace('.',','
 const VST=['#7a0e0e','#c62828','#e8892c','#e3c43a','#7cc84a','#2ea84a','#13803a'], VMIN=10, VMAX=50000;
 const vpos=n=>Math.max(0,Math.min(1,(Math.log10(n)-Math.log10(VMIN))/(Math.log10(VMAX)-Math.log10(VMIN))));
 function vcol(n){const t=vpos(n)*(VST.length-1),i=Math.min(VST.length-2,Math.floor(t)),k=t-i;const h=c=>[1,3,5].map(j=>parseInt(c.slice(j,j+2),16));const a=h(VST[i]),b=h(VST[i+1]);return 'rgb('+a.map((x,j)=>Math.round(x+(b[j]-x)*k)).join(',')+')'}
-const vdot=f=>{const n=+f.votes;if(!(n>0))return '';return `<i class="vb" title="${n.toLocaleString('fr-FR')} votes TMDB"><i style="width:${Math.max(6,vpos(n)*100).toFixed(0)}%;background:${vcol(n)}"></i></i>`};
+const vdot=f=>{const n=+f.votes;if(!(n>0))return '';return `<i class="vb" title="${n.toLocaleString('fr-FR')} votes TMDB"><i style="width:${Math.max(6,vpos(n)*100).toFixed(0)}%"></i></i>`};
 const vtag=f=>vt(f)?`<span class="vt" title="Note TMDB"><span>★ ${vt(f)}</span>${vdot(f)}</span>`:'';
 let sortBy=(()=>{try{return localStorage.getItem('cz.sort')||'vote'}catch(e){return 'vote'}})();
 const SORTS=[['vote','Note TMDB'],['perso','Mon ordre'],['titre','Titre'],['annee','Année']];
@@ -798,10 +798,10 @@ function infoPage(){
    <li>Un même film ne peut pas être ajouté deux fois : les doublons sont bloqués et fusionnés automatiquement.</li></ul>
   <h4>Ce que tu règles toi-même</h4><ul>
    <li>Le statut (à voir, vu, à éviter), l'envie ou le rang, les personnes qui te l'ont recommandé (plusieurs possibles) et ta note perso.</li></ul>
-  <h4>La note TMDB et sa barre de popularité</h4><p>La note ★ est la moyenne des votes des utilisateurs de TMDB, sur 10. La fine barre sous la note indique combien de personnes ont voté, donc si la note est fiable et si le film est populaire. Plus il y a de votes, plus elle se remplit, et sa couleur passe du rouge sombre (très peu de votes) au vert foncé (énormément de votes) :</p>
-  <div class="vscale" style="background:linear-gradient(90deg,${VST.join(',')})"></div>
+  <h4>La note TMDB et sa barre de popularité</h4><p>La note ★ est la moyenne des votes des utilisateurs de TMDB, sur 10. La fine barre sous la note indique combien de personnes ont voté, donc si la note est fiable et si le film est populaire. Plus il y a de votes, plus elle se remplit. Elle ne dit rien de la qualité du film, seulement combien de gens l'ont noté :</p>
+  <div class="vscale"><i style="display:block;height:100%;width:100%;background:linear-gradient(90deg,#d9d2c522,#d9d2c5)"></i></div>
   <div class="vmarks">${marks.map(n=>`<span style="left:${(vpos(n)*100).toFixed(1)}%">${n>=50000?'50 000+':n.toLocaleString('fr-FR')}</span>`).join('')}</div>
-  <p style="color:var(--dim);font-size:13px">Repères : barre presque vide et rouge sombre ≈ 10 votes, rouge ≈ 40, orange ≈ 170, jaune (barre à moitié) ≈ 700, vert clair ≈ 3 000, vert ≈ 12 000, barre pleine vert foncé = 50 000 votes et plus.</p>
+  <p style="color:var(--dim);font-size:13px">Repères : barre presque vide ≈ 10 votes, un quart ≈ 80, à moitié ≈ 700, trois quarts ≈ 6 000, pleine = 50 000 votes et plus.</p>
   <h4>Synchro et mises à jour</h4><ul>
    <li>Tes films sont enregistrés en ligne et synchronisés entre ton téléphone et ton ordinateur.</li>
    <li>Pour récupérer une nouvelle version de l'appli, ferme-la complètement puis rouvre-la.</li>
