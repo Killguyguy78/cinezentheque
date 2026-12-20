@@ -269,6 +269,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .sr .st{align-self:flex-start;margin-top:3px;font-size:11px;padding:2px 7px}
 .sr .po>*{display:none!important}
 .sr .sadd{flex:none;height:38px;padding:0 12px;font-size:13px}
+button.ci{text-align:left;align-items:stretch}
 </style>
 </head>
 <body>
@@ -391,7 +392,7 @@ async function fillConseil(){
       if(!box.isConnected)return;
       if(!items.length){box.innerHTML='<p class="sub">Tu as déjà tous les grands classiques de ce genre !</p>';continue}
       box.innerHTML=items.map(x=>{const k='movie:'+x.id;cItems.set(k,x);const fo={title:x.title,year:yr(x),genres:mapG(x.genre_ids),poster:okPath(x.poster_path)?x.poster_path:'',vote:Math.round((x.vote_average||0)*10)/10};
-        return `<div class="ci">${poster(fo)}<b>${esc(x.title)}</b><span>${esc(fo.year||'')}</span>${x.overview?`<p>${esc(x.overview)}</p>`:''}<button class="btn" data-cadd="${k}">+ À voir</button></div>`}).join('');
+        return `<button class="ci" data-tm="${k}" data-reco="Conseil">${poster(fo)}<b>${esc(x.title)}</b><span>${esc(fo.year||'')}</span>${x.overview?`<p>${esc(x.overview)}</p>`:''}</button>`}).join('');
     }catch(e){if(box.isConnected)box.innerHTML='<p class="sub">TMDB injoignable pour le moment.</p>'}
   }
 }
@@ -415,9 +416,18 @@ function fillSearch(){
       const items=(r.results||[]).filter(x=>(x.media_type==='movie'||x.media_type==='tv')&&!haveT.has(x.media_type+':'+x.id)).slice(0,20);
       if(!items.length){box.innerHTML='<p class="sub">Rien de nouveau sur TMDB pour cette recherche.</p>';return}
       box.innerHTML=items.map(x=>{const k=x.media_type+':'+x.id;cItems.set(k,x);const fo={title:x.title||x.name,year:yr(x),genres:mapG(x.genre_ids||[]),poster:okPath(x.poster_path)?x.poster_path:'',vote:Math.round((x.vote_average||0)*10)/10,kind:x.media_type==='tv'?'serie':'film'};
-        return `<div class="sr"><span class="sp">${poster(fo)}</span><span class="sx"><b>${esc(fo.title)}</b><small>${[fo.year,x.media_type==='tv'?'série':'',fo.vote?'★ '+String(fo.vote).replace('.',','):''].filter(Boolean).map(esc).join(' · ')}</small>${x.overview?`<em>${esc(x.overview)}</em>`:''}</span><button class="btn sadd" data-cadd="${k}" data-reco="">+ À voir</button></div>`}).join('');
+        return `<button class="sr" data-tm="${k}" data-reco=""><span class="sp">${poster(fo)}</span><span class="sx"><b>${esc(fo.title)}</b><small>${[fo.year,x.media_type==='tv'?'série':'',fo.vote?'★ '+String(fo.vote).replace('.',','):''].filter(Boolean).map(esc).join(' · ')}</small>${x.overview?`<em>${esc(x.overview)}</em>`:''}</span></button>`}).join('');
     }catch(e){if(my===sSeq&&$('#sres'))$('#sres').innerHTML='<p class="sub">TMDB injoignable pour le moment.</p>'}
   },350);
+}
+async function openTmdb(k,reco){
+  const x=cItems.get(k);if(!x)return;
+  const own=[...films.values()].find(f=>f.tmdb&&f.tmdb.type+':'+f.tmdb.id===k);if(own){openSheet(own,false);return}
+  toast('Chargement de la fiche…');
+  try{const r=await details(k.split(':')[0],x.id);
+    const f={id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:r.title,year:r.year,genres:r.genres,kind:r.kind,status:'avoir',tier:null,interest:0,reco:reco||'',note:'',syn:r.synopsis,dir:r.director,cast:r.cast,poster:r.poster,tmdb:r.tmdb,vote:r.vote,votes:r.votes,added:Date.now()};
+    $('#toast').hidden=true;openSheet(f,false,true);
+  }catch(e){toast('Impossible de charger la fiche TMDB.')}
 }
 async function caddFilm(k,t){
   const x=cItems.get(k);if(!x)return;t.disabled=true;t.textContent='…';
@@ -578,7 +588,7 @@ function recoChips(){const cur=recoOf({reco:$('#fReco')?$('#fReco').value:edit.r
 function setRecos(list){$('#fReco').value=list.join(', ');$('#rChips').innerHTML=recoChips()}
 function addReco(){const i=$('#recoNew');const n=i.value.trim().replace(/,/g,' ');if(!n)return;const cur=recoOf({reco:$('#fReco').value});
   const ex=allRecos().find(x=>norm(x)===norm(n))||n;if(!cur.includes(ex))cur.push(ex);i.value='';setRecos(cur)}
-function openSheet(f,isNew){
+function openSheet(f,isNew,preview){
   edit={...f,genres:[...(f.genres||[])]};
   const p=$('#panel');
   const tierBtns=TIERS.map(([t,lab,c])=>`<button data-tier="${t}" aria-pressed="${(edit.tier||'?')===t}" title="${lab}" style="--tc:${c}"><b>${t}</b><small>${lab}</small></button>`).join('');
@@ -602,9 +612,10 @@ function openSheet(f,isNew){
    <label class="f" for="fSyn">Pitch</label><textarea id="fSyn">${esc(edit.syn||'')}</textarea></div>
    <label class="f" for="fNote">Ma note perso</label><textarea id="fNote">${esc(edit.note||'')}</textarea>
    <div class="foot actions">${isNew?'':'<button class="btn danger" id="del">Supprimer</button>'}<span class="sp"></span><button class="btn" id="cancel">Annuler</button><button class="btn red" id="ok">${isNew?'Ajouter':'Enregistrer'}</button></div>`;
-  p.dataset.new=isNew?'1':'';
+  p.dataset.new=isNew||preview?'1':'';
+  if(preview){const d=$('#del');if(d)d.remove();$('#ok').textContent='Ajouter'}
   showSheet(isNew);
-  if(!isNew)loadCast(edit.id);
+  if(!isNew&&!preview)loadCast(edit.id);
   if(isNew)setTimeout(()=>$('#fTitle').focus(),50);
 }
 function readForm(){
@@ -802,6 +813,7 @@ document.addEventListener('click',e=>{
   if(t.id==='vtBtn'){refreshVotes(t);return}
   if(d.ts){sortBy=d.ts;try{localStorage.setItem('cz.sort',sortBy)}catch(e){}render();return}
   if(d.cadd){caddFilm(d.cadd,t);return}
+  if(d.tm){openTmdb(d.tm,d.reco);return}
   if(t.id==='syncNow'){t.textContent='…';pull().then(()=>settings());return}
   if(t.id==='dlJson'){const b=new Blob([JSON.stringify([...films.values()],null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='cinezentheque-'+new Date().toLocaleDateString('fr-CA')+'.json';a.click();return}
   if(t.id==='logout'){sb.auth.signOut().then(()=>{user=null;films=new Map();try{localStorage.removeItem(CACHE);localStorage.removeItem(PEND)}catch(e){}closeSheet();render()});return}
