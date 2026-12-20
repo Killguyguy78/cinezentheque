@@ -212,11 +212,11 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
       <button role="tab" data-v="conseil" aria-selected="false">Conseils</button>
       <button role="tab" data-v="eviter" aria-selected="false">À éviter<b id="cEviter"></b></button>
     </nav>
-    <div class="chips" id="chips"></div>
     <div class="filters">
       <button class="fbtn" id="moreBtn" aria-expanded="false">Plus de filtres<b id="fCount"></b></button>
     </div>
     <div class="filters more" id="more" hidden>
+      <select id="genre" aria-label="Genre"><option value="">Tous les genres</option></select>
       <select id="kind" aria-label="Type"><option value="">Films et séries</option><option value="film">Films</option><option value="serie">Séries</option></select>
       <select id="reco" aria-label="Recommandé par"><option value="">Toutes les recos</option></select>
     </div>
@@ -376,8 +376,8 @@ function render(){
   const rs=$('#reco'), cur=rs.value;
   rs.innerHTML='<option value="">Toutes les recos</option>'+recos.map(r=>`<option value="${esc(r)}">Reco de ${esc(r)}</option>`).join('')+'<option value="—">Sans reco</option>';
   rs.value=recos.includes(cur)||cur==='—'?cur:'';
-  const nf=(rs.value?1:0)+($('#kind').value?1:0);$('#fCount').textContent=nf?nf:'';
-  $('#chips').innerHTML=['',...GENRES].map(g=>`<button class="chip" data-g="${esc(g)}" aria-pressed="${g===fGenre}">${g?`<i style="background:${GC[g]}"></i>`:''}${g||'Tous les genres'}</button>`).join('');
+  const nf=(rs.value?1:0)+($('#kind').value?1:0)+(fGenre?1:0);$('#fCount').textContent=nf?nf:'';
+  const gsel=$('#genre');if(gsel.options.length<2)gsel.innerHTML='<option value="">Tous les genres</option>'+GENRES.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');gsel.value=fGenre;
   const v=$('#view');
   if(sb&&!user){v.innerHTML=`<section class="login"><h2>Bienvenue</h2><p class="sub">Entre ton e-mail : tu reçois un lien de connexion, sans mot de passe. Tes films seront synchronisés sur tous tes appareils.</p><form id="loginForm"><input type="email" id="email" required placeholder="ton@email.fr" autocomplete="email"><button class="btn red" style="width:100%;justify-content:center">Recevoir le lien</button></form><p class="ai" id="loginMsg"></p></section>`;return}
   if(mode!=='init'&&!all.length){v.innerHTML='<p class="empty-msg">Ta Ciné-Zenthèque est vide. Ajoute un premier film avec le bouton « + Ajouter ».</p>';return}
@@ -717,7 +717,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='q')e.
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 document.addEventListener('input',e=>{if(e.target.id==='q'){$('#qx').hidden=!e.target.value;render()}if(e.target.id==='fTitle'||e.target.id==='fYear')refreshPoster();if(e.target.id==='fTitle'&&$('#panel').dataset.new==='1'&&tmdbKey()){clearTimeout(aiFill.t);aiFill.t=setTimeout(()=>aiFill(true),450)}});
 function importArr(a){let n=0;a.forEach(f=>{if(f&&f.id&&f.title&&['vu','avoir','eviter'].includes(f.status)){films.set(f.id,f);const o=pend();o[f.id]=f;setPend(o);n++}});cacheSave();render();dedupe();flush();return n}
-document.addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.files[0]){e.target.files[0].text().then(t=>{const a=JSON.parse(t);if(!Array.isArray(a))throw 0;const n=importArr(a);closeSheet();toast(n+' titres importés')}).catch(()=>{$('#bkMsg').textContent='Ce fichier n\'est pas une sauvegarde valide.'});return}if(e.target.id==='kind'||e.target.id==='reco')render()});
+document.addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.files[0]){e.target.files[0].text().then(t=>{const a=JSON.parse(t);if(!Array.isArray(a))throw 0;const n=importArr(a);closeSheet();toast(n+' titres importés')}).catch(()=>{$('#bkMsg').textContent='Ce fichier n\'est pas une sauvegarde valide.'});return}if(e.target.id==='genre'){fGenre=e.target.value;render();return}if(e.target.id==='kind'||e.target.id==='reco')render()});
 let skipPop=false;
 addEventListener('popstate',()=>{if(skipPop){skipPop=false;return}if(!$('#sheet').hidden)hideSheet();const h=location.hash.slice(1)||'avoir';if(VIEWS.includes(h)&&h!==view){view=h;render();scrollTo(0,0)}});
 
