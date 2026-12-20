@@ -246,6 +246,10 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .envie .tiede,.envie .raz{height:40px;padding:0 12px;font-size:13px;color:var(--dim);border:1px solid var(--line)}
 .envie .tiede[aria-pressed=true]{color:#fff;border-color:#8a7a6a;background:#2a2320}
 .envie .raz[aria-pressed=true]{color:var(--ink);border-color:var(--gold)}
+.rchips{display:flex;flex-wrap:wrap;gap:6px}
+.rchips button{height:40px;padding:0 14px;border:1px solid var(--line);background:#0e0b0a;color:var(--dim);font-size:14px;border-radius:999px}
+.rchips button[aria-pressed=true]{border-color:var(--gold);color:var(--ink);background:linear-gradient(180deg,#3a0f18,#1a0a0d)}
+.radd{display:flex;gap:6px;margin-top:8px}.radd input{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -407,7 +411,7 @@ function marks(i){if(i<0)return '<span class="marks tiede" title="Envie tiède">
 
 function filtered(status){
   const q='', k=fKind, r=fReco;
-  return [...films.values()].filter(f=>f.status===status&&(!k||f.kind===k)&&(!r||(r==='—'?!f.reco:f.reco===r))&&(!fGenre||(f.genres||[]).includes(fGenre))&&(!q||norm(f.title+' '+(f.dir||'')+' '+(f.reco||'')+' '+(f.note||'')).includes(q)))
+  return [...films.values()].filter(f=>f.status===status&&(!k||f.kind===k)&&(!r||(r==='—'?!recoOf(f).length:recoOf(f).includes(r)))&&(!fGenre||(f.genres||[]).includes(fGenre))&&(!q||norm(f.title+' '+(f.dir||'')+' '+(f.reco||'')+' '+(f.note||'')).includes(q)))
     .sort((a,b)=>(a.order-b.order)||(a.added-b.added));
 }
 
@@ -418,7 +422,7 @@ function render(){
   $('#cEviter').textContent=all.filter(f=>f.status==='eviter').length;
   $('#cTous').textContent=all.filter(f=>f.status!=='eviter').length;
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
-  const recos=[...new Set(all.map(f=>f.reco).filter(Boolean))];if(fReco&&fReco!=='—'&&!recos.includes(fReco))fReco='';
+  const recos=allRecos();if(fReco&&fReco!=='—'&&!recos.includes(fReco))fReco='';
   const nf=(fKind?1:0)+(fReco?1:0);
   $('#tFilV').textContent=nf?(nf>1?nf+' actifs':fKind?(fKind==='serie'?'Séries':'Films'):fReco==='—'?'Sans reco':fReco):'Aucun';
   $('#tSortV').textContent=(SORTS.find(x=>x[0]===sortBy)||SORTS[0])[1];
@@ -549,6 +553,13 @@ async function loadCast(id){
     if(edit&&edit.id===id){edit.cast=n.cast;edit.dir=n.dir;const dl=$('#pinfo');if(dl){const tmp=document.createElement('div');tmp.innerHTML=phHead();dl.replaceWith(tmp.querySelector('#pinfo'))}}
   }catch(e){}
 }
+const recoOf=f=>String((f&&f.reco)||'').split(',').map(x=>x.trim()).filter(Boolean);
+function allRecos(){return [...new Set([...films.values()].flatMap(recoOf))].sort((a,b)=>a.localeCompare(b,'fr'))}
+function recoChips(){const cur=recoOf({reco:$('#fReco')?$('#fReco').value:edit.reco});const names=[...new Set([...allRecos(),...cur])].sort((a,b)=>a.localeCompare(b,'fr'));
+  return names.length?names.map(n=>`<button data-rp="${esc(n)}" aria-pressed="${cur.includes(n)}">${cur.includes(n)?'✓ ':''}${esc(n)}</button>`).join(''):'<span class="sub">Personne pour l\'instant : ajoute un nom ci-dessous.</span>'}
+function setRecos(list){$('#fReco').value=list.join(', ');$('#rChips').innerHTML=recoChips()}
+function addReco(){const i=$('#recoNew');const n=i.value.trim().replace(/,/g,' ');if(!n)return;const cur=recoOf({reco:$('#fReco').value});
+  const ex=allRecos().find(x=>norm(x)===norm(n))||n;if(!cur.includes(ex))cur.push(ex);i.value='';setRecos(cur)}
 function openSheet(f,isNew){
   edit={...f,genres:[...(f.genres||[])]};
   const p=$('#panel');
@@ -566,8 +577,9 @@ function openSheet(f,isNew){
    <div id="intBox" ${edit.status==='avoir'?'':'hidden'}><label class="f">Envie</label><div class="envie" id="fInt"><button data-int="-1" class="tiede" aria-pressed="${edit.interest===-1}">Tiède</button><span class="stars">${[1,2,3,4,5].map(n=>`<button data-int="${n}" class="star${(edit.interest||0)>=n?' lit':''}" aria-label="Envie ${n} sur 5" aria-pressed="${edit.interest===n}">✦</button>`).join('')}</span><button data-int="0" class="raz" aria-label="Pas d'avis" aria-pressed="${!edit.interest}">—</button></div>
 </div>
    <div ${isNew?'':'hidden'}><label class="f">Genres</label><div class="seg" id="fGenres">${GENRES.map(g=>`<button data-gn="${g}" aria-pressed="${edit.genres.includes(g)}"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:${GC[g]}"></i>${g}</button>`).join('')}</div></div>
-   <div class="${isNew?'two':''}"><div ${isNew?'':'hidden'}><label class="f" for="fYear">Année</label><input type="number" id="fYear" inputmode="numeric" value="${esc(edit.year||'')}"></div>
-   <div><label class="f" for="fReco">Recommandé par</label><input type="text" id="fReco" list="recoList" value="${esc(edit.reco)}" autocomplete="off"><datalist id="recoList">${[...new Set([...films.values()].map(f=>f.reco).filter(Boolean))].map(r=>`<option value="${esc(r)}">`).join('')}</datalist></div></div>
+   <div ${isNew?'':'hidden'}><label class="f" for="fYear">Année</label><input type="number" id="fYear" inputmode="numeric" value="${esc(edit.year||'')}"></div>
+   <div id="recoBox" ${isNew||edit.status==='avoir'?'':'hidden'}><label class="f">Recommandé par</label><input type="hidden" id="fReco" value="${esc(edit.reco||'')}"><div class="rchips" id="rChips">${recoChips()}</div>
+     <div class="radd"><input type="text" id="recoNew" placeholder="Ajouter une personne…" autocomplete="off" enterkeyhint="done"><button class="btn" id="recoAdd">Ajouter</button></div></div>
    <div ${isNew?'':'hidden'}><label class="f" for="fDir">Réalisateur</label><input type="text" id="fDir" value="${esc(edit.dir||'')}">
    <label class="f" for="fSyn">Pitch</label><textarea id="fSyn">${esc(edit.syn||'')}</textarea></div>
    <label class="f" for="fNote">Ma note perso</label><textarea id="fNote">${esc(edit.note||'')}</textarea>
@@ -589,7 +601,7 @@ function openPicker(kind){
   const p=$('#panel');let h='';
   if(kind==='sort')h='<h3 class="pk">Trier par</h3><div class="opts">'+SORTS.map(([k,l])=>opt('data-osort',k,l,sortBy===k)).join('')+'</div>';
   else if(kind==='gen')h='<h3 class="pk">Genre</h3><div class="opts">'+opt('data-ogen','','Tous les genres',!fGenre)+'</div><div class="opts two">'+GENRES.map(g=>opt('data-ogen',g,g,fGenre===g,GC[g])).join('')+'</div>';
-  else{const recos=[...new Set([...films.values()].map(f=>f.reco).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+  else{const recos=allRecos();
     h='<h3 class="pk">Filtres</h3><p class="pkl">Type</p><div class="opts three">'+[['','Tout'],['film','Films'],['serie','Séries']].map(([k,l])=>opt('data-okind',k,l,fKind===k)).join('')+
       '</div><p class="pkl">Recommandé par</p><div class="opts two">'+opt('data-oreco','','Tout le monde',!fReco)+recos.map(r=>opt('data-oreco',r,r,fReco===r)).join('')+opt('data-oreco','—','Sans reco',fReco==='—')+'</div>'+
       '<div class="foot actions"><button class="btn" id="fReset">Réinitialiser</button><span class="sp"></span><button class="btn red" id="close2">Voir les films</button></div>'}
@@ -756,6 +768,8 @@ document.addEventListener('click',e=>{
   if(d.osort!==undefined){sortBy=d.osort;try{localStorage.setItem('cz.sort',sortBy)}catch(e){}closeSheet();render();return}
   if(d.ogen!==undefined){fGenre=d.ogen;closeSheet();render();scrollTo(0,0);return}
   if(d.okind!==undefined){fKind=d.okind;render();openPicker('fil');return}
+  if(d.rp!==undefined){const cur=recoOf({reco:$('#fReco').value});const i=cur.indexOf(d.rp);i<0?cur.push(d.rp):cur.splice(i,1);setRecos(cur);return}
+  if(t.id==='recoAdd'){addReco();return}
   if(d.oreco!==undefined){fReco=d.oreco;render();openPicker('fil');return}
   if(t.id==='fReset'){fKind='';fReco='';render();openPicker('fil');return}
   if(t.id==='close2'){closeSheet();scrollTo(0,0);return}
@@ -773,7 +787,7 @@ document.addEventListener('click',e=>{
   if(t.id==='close'||t.id==='cancel'){closeSheet();return}
   if(t.id==='toastUndo'){if(undo)undo();undo=null;$('#toast').hidden=true;return}
   if(!edit&&t.id!=='copyJson'&&t.id!=='doImp'&&d.sadd===undefined)return;
-  if(d.st){edit.status=d.st;document.querySelectorAll('#fStatus button').forEach(x=>x.setAttribute('aria-pressed',x===t));$('#tierBox').hidden=d.st!=='vu';$('#intBox').hidden=d.st!=='avoir';return}
+  if(d.st){edit.status=d.st;document.querySelectorAll('#fStatus button').forEach(x=>x.setAttribute('aria-pressed',x===t));$('#tierBox').hidden=d.st!=='vu';$('#intBox').hidden=d.st!=='avoir';$('#recoBox').hidden=!($('#panel').dataset.new==='1'||d.st==='avoir');return}
   if(d.tier){edit.tier=d.tier==='?'?null:d.tier;document.querySelectorAll('#fTier button').forEach(x=>x.setAttribute('aria-pressed',x===t));return}
   if(d.int!==undefined){edit.interest=+d.int;document.querySelectorAll('#fInt button').forEach(x=>{x.setAttribute('aria-pressed',x===t);if(x.classList.contains('star'))x.classList.toggle('lit',edit.interest>=+x.dataset.int)});return}
   if(d.k){edit.kind=d.k;document.querySelectorAll('#fKind button').forEach(x=>x.setAttribute('aria-pressed',x===t));refreshPoster();return}
@@ -793,7 +807,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',async e=>{if(e.target.id!=='loginForm')return;e.preventDefault();const em=$('#email').value.trim();$('#loginMsg').textContent='Envoi…';const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});$('#loginMsg').textContent=error?'Erreur : '+error.message:'C\'est envoyé ! Ouvre le lien reçu par e-mail sur cet appareil.'});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 $('#qx').addEventListener('click',()=>{$('#q').value='';$('#qx').hidden=true;render();$('#q').blur()});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='q')e.target.blur()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='q')e.target.blur();if(e.key==='Enter'&&e.target.id==='recoNew'){e.preventDefault();addReco()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 document.addEventListener('input',e=>{if(e.target.id==='q'){$('#qx').hidden=!e.target.value;render()}if(e.target.id==='fTitle'||e.target.id==='fYear')refreshPoster();if(e.target.id==='fTitle'&&$('#panel').dataset.new==='1'&&tmdbKey()){clearTimeout(aiFill.t);aiFill.t=setTimeout(()=>aiFill(true),450)}});
 function importArr(a){let n=0;a.forEach(f=>{if(f&&f.id&&f.title&&['vu','avoir','eviter'].includes(f.status)){films.set(f.id,f);const o=pend();o[f.id]=f;setPend(o);n++}});cacheSave();render();dedupe();flush();return n}
