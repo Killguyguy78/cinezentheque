@@ -358,9 +358,24 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))!important}
 .row .n{display:none!important}
 .row{grid-template-columns:64px minmax(0,1fr) auto!important}
 .nomv .row{grid-template-columns:64px minmax(0,1fr)!important}
+.bgl{position:fixed;inset:0;z-index:-1;pointer-events:none}
+body.bg-metal,body.bg-velours{background:#070606}
+body.bg-metal .bgl{background:
+ radial-gradient(120% 60% at 50% -10%,#ffffff14,#0000 60%),
+ repeating-linear-gradient(90deg,#ffffff05 0 1px,#0000 1px 3px),
+ repeating-linear-gradient(90deg,#00000014 0 2px,#0000 2px 5px),
+ linear-gradient(180deg,#1b1a19,#0e0d0d 45%,#090808)}
+body.bg-velours .bgl{background:
+ radial-gradient(100% 50% at 50% 25%,#6a12227a,#0000 70%),
+ radial-gradient(70% 40% at 50% 100%,#3a0a1233,#0000 70%),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+ linear-gradient(180deg,#120a0b,#080606)}
+body.bg-metal header,body.bg-velours header{background:linear-gradient(#070606f2 70%,#07060600)!important}
+.bgpick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 </style>
 </head>
 <body>
+<div class="bgl" aria-hidden="true"></div>
 <header>
   <div class="wrap">
     <div class="top">
@@ -890,6 +905,7 @@ function settings(){
   const miss=[...films.values()].filter(f=>!f.tmdb&&!f.noTmdb).length;
   p.innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button><h3 style="font:600 26px/1.1 var(--cin);margin:0 0 6px">Réglages</h3><p><button class="btn" id="infoBtn">Informations sur l'appli</button></p>
    ${user?`<p class="sub">Synchronisé · ${esc(user.email||'')}<br>Synchro : ${Object.keys(pend()).length} changement(s) en attente d'envoi${flush.err?' · erreur : '+esc(flush.err):''}${pull.err?' · lecture : '+esc(pull.err):''}</p><div class="foot" style="margin-top:0"><button class="btn" id="syncNow">Synchroniser maintenant</button></div>`:''}
+   <label class="f">Fond de l'appli</label><div class="opts three">${[['metal','Métal brossé'],['velours','Velours'],['noir','Noir uni']].map(([k,l])=>opt('data-obg',k,l,(localStorage.getItem('cz.bg')||'metal')===k)).join('')}</div>
    <label class="f" for="tKey">Clé TMDB</label><input type="text" id="tKey" value="${esc(tmdbKey())}" autocomplete="off" placeholder="Clé API v3 ou jeton de lecture">
    <div class="foot"><button class="btn" id="saveKey">Enregistrer la clé</button></div>
    <label class="f">Affiches et fiches TMDB</label><p class="sub" style="margin:0">${miss} titres sans lien TMDB.</p><div class="prog"><i id="bfBar"></i></div><p class="ai" id="bfMsg"></p>
@@ -939,6 +955,7 @@ document.addEventListener('click',e=>{
   if(t.id==='backupBtn'){backup();return}
   if(t.id==='setBtn'||t.id==='setBack'){settings();return}
   if(t.id==='infoBtn'){infoPage();return}
+  if(d.obg!==undefined){localStorage.setItem('cz.bg',d.obg);document.body.className=document.body.className.replace(/\bbg-\w+/g,'').trim();document.body.classList.add('bg-'+d.obg);settings();return}
   if(t.id==='saveKey'){const k=$('#tKey').value.trim();try{localStorage.setItem('cz.tmdb',k)}catch(e){}if(sb&&user)sb.auth.updateUser({data:{tmdb:k}}).catch(()=>{});settings();render();toast('Clé TMDB enregistrée');return}
   if(t.id==='bfBtn'){backfill(t);return}
   if(t.id==='vtBtn'){refreshVotes(t);return}
@@ -980,6 +997,7 @@ let skipPop=false;
 addEventListener('popstate',()=>{if(skipPop){skipPop=false;return}if(!$('#sheet').hidden)hideSheet();const h=location.hash.slice(1)||'tous';if(VIEWS.includes(h)&&h!==view){view=h;render();scrollTo(0,0)}});
 
 /* boot */
+document.body.classList.add('bg-'+(localStorage.getItem('cz.bg')||'metal'));
 const had=cacheLoad();
 if(had){mode='cache';render();setStatus('');dedupe()}else render();
 (async()=>{
