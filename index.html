@@ -372,6 +372,8 @@ body.bg-velours .bgl{background:
  linear-gradient(180deg,#120a0b,#080606)}
 body.bg-metal header,body.bg-velours header{background:linear-gradient(#070606f2 70%,#07060600)!important}
 .bgpick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.actions.confirm .cq{font-size:14px;color:#f0c9cf;white-space:nowrap}
+.actions.confirm .btn.red{min-width:0!important}
 </style>
 </head>
 <body>
@@ -979,7 +981,9 @@ document.addEventListener('click',e=>{
   if(t.id==='aiFill'){aiFill(false);return}
   if(d.pick!==undefined){const x=picks[+d.pick];if(x){$('#aiMsg').textContent='Chargement de la fiche…';details(x.media_type,x.id).then(r=>{if(!edit)return;applyPick(r);$('#picks').innerHTML='';$('#aiMsg').textContent='Film trouvé. Règle ce qui dépend de toi et ajoute-le.'}).catch(()=>$('#aiMsg').textContent='Impossible de charger la fiche.')}return}
   if(t.id==='ok'){commit();return}
-  if(t.id==='del'){if(t.dataset.sure){const f=films.get(edit.id);closeSheet();remove(f.id);toast(`« ${f.title} » supprimé`,()=>save(f))}else{t.dataset.sure='1';t.textContent='Confirmer la suppression'}return}
+  if(t.id==='del'){const bar=t.closest('.actions');bar.dataset.prev=bar.innerHTML;bar.classList.add('confirm');bar.innerHTML='<span class="cq">Supprimer ce film ?</span><span class="sp"></span><button class="btn" id="delNo">Non</button><button class="btn red" id="delYes">Supprimer</button>';return}
+  if(t.id==='delNo'){const bar=t.closest('.actions');bar.innerHTML=bar.dataset.prev;bar.classList.remove('confirm');return}
+  if(t.id==='delYes'){const f=films.get(edit.id);closeSheet();remove(f.id);toast(`« ${f.title} » supprimé`,()=>save(f));return}
   if(d.sadd!==undefined){const o=suggestions.list[+d.sadd];if(!o)return;t.disabled=true;t.textContent='…';
     details(o.x.media_type,o.x.id).then(r=>{addNew({id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:r.title,year:r.year,genres:r.genres,kind:r.kind,status:'avoir',tier:null,interest:0,reco:'',note:'',syn:r.synopsis,dir:r.director,cast:r.cast,poster:r.poster,tmdb:r.tmdb,vote:r.vote,votes:r.votes,order:maxOrder('avoir')+10,added:Date.now()})?t.textContent='Ajouté':t.textContent='Déjà là'}).catch(()=>{t.disabled=false;t.textContent='+ À voir'});return}
   if(t.id==='copyJson'){navigator.clipboard.writeText(backup.json).then(()=>$('#bkMsg').textContent='Copié dans le presse-papiers.',()=>{$('#imp').value=backup.json;$('#imp').select();$('#bkMsg').textContent='Copie bloquée : le texte est sélectionné ci-dessous, copie-le à la main.'});return}
