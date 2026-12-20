@@ -276,6 +276,10 @@ button.ci{text-align:left;align-items:stretch}
 .sb.vu b{font:700 13px/1 var(--cin);color:var(--gold);letter-spacing:0;margin-left:2px}
 .sb.av{color:var(--gold);border-left:2px solid var(--gold)}
 .vd{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;vertical-align:middle;box-shadow:0 0 0 1px #0008}
+.infop h4{font:600 17px/1.2 var(--cin);color:var(--gold);margin:20px 0 6px;letter-spacing:.04em}
+.infop ul{margin:0;padding-left:18px}.infop li{margin:5px 0;font-size:15px;line-height:1.45}
+.infop p{margin:4px 0 6px;font-size:15px;line-height:1.45;color:var(--ink)}
+.infop ul.dots{list-style:none;padding-left:0}.infop ul.dots li{display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -766,10 +770,38 @@ async function refreshVotes(btn){
   }
   msg.textContent=`Terminé : notes et résumés à jour pour ${ok} titres.`;btn.disabled=false;
 }
+function infoPage(){
+  const p=$('#panel');p.dataset.new='';
+  const dots=VLV.map(([n,c,l],i)=>`<li><i class="vd" style="background:${c};width:10px;height:10px;margin:0 8px 0 0"></i>${i===0?'moins de 100 votes':i===VLV.length-1?'plus de 5 000 votes':(VLV[i-1][0]).toLocaleString('fr-FR')+' à '+n.toLocaleString('fr-FR')+' votes'} : ${l}</li>`).join('');
+  p.innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button><h3 class="pk">Informations</h3><div class="infop">
+  <h4>Les onglets</h4><ul>
+   <li><b>À voir</b> : ta liste de films à voir, avec ton envie (de 1 à 5 étoiles).</li>
+   <li><b>Vus</b> : ta tier list, du rang S (chef-d'œuvre) à E (à éviter), et « ? » pour les films pas encore classés.</li>
+   <li><b>Tous</b> : tes films vus et à voir réunis, avec leur statut affiché sur l'affiche.</li>
+   <li><b>À éviter</b> : les films que tu ne veux pas voir.</li>
+   <li><b>Conseils</b> : des films très bien notés sur TMDB que tu n'as pas encore, dans tes genres préférés (ceux de tes films classés S, A et B) ou dans le genre que tu choisis.</li></ul>
+  <h4>Filtres, tri et genre</h4><ul>
+   <li><b>Filtres</b> : films ou séries, et qui te les a recommandés.</li>
+   <li><b>Tri</b> : par note TMDB (par défaut), ton ordre, le titre ou l'année.</li>
+   <li><b>Genre</b> : n'affiche qu'un genre. Chaque genre a sa couleur, qu'on retrouve sur les affiches.</li></ul>
+  <h4>Ajouter et chercher</h4><ul>
+   <li><b>+ Ajouter</b> : tape un titre et choisis-le dans les propositions TMDB. Le reste (année, réalisateur, acteurs, genres, description, affiche, note) est rempli automatiquement.</li>
+   <li><b>Recherche</b> (en bas) : cherche dans ta liste et sur TMDB. Touche un résultat pour voir sa fiche et l'ajouter.</li>
+   <li>Un même film ne peut pas être ajouté deux fois : les doublons sont bloqués et fusionnés automatiquement.</li></ul>
+  <h4>Ce que tu règles toi-même</h4><ul>
+   <li>Le statut (à voir, vu, à éviter), l'envie ou le rang, les personnes qui te l'ont recommandé (plusieurs possibles) et ta note perso.</li></ul>
+  <h4>La note TMDB et sa pastille</h4><p>La note ★ est la moyenne des votes des utilisateurs de TMDB, sur 10. La pastille de couleur indique si cette note repose sur assez de votes pour être fiable :</p><ul class="dots">${dots}</ul>
+  <h4>Synchro et mises à jour</h4><ul>
+   <li>Tes films sont enregistrés en ligne et synchronisés entre ton téléphone et ton ordinateur.</li>
+   <li>Pour récupérer une nouvelle version de l'appli, ferme-la complètement puis rouvre-la.</li>
+   <li>« Mettre à jour notes et résumés » (dans les Réglages) rafraîchit les notes TMDB, le nombre de votes et les résumés de toute ta liste.</li></ul>
+  </div><div class="foot actions"><button class="btn" id="setBack">← Réglages</button><span class="sp"></span><button class="btn red" id="close2">Fermer</button></div>`;
+  showSheet(false);
+}
 function settings(){
   const p=$('#panel');p.dataset.new='';
   const miss=[...films.values()].filter(f=>!f.tmdb&&!f.noTmdb).length;
-  p.innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button><h3 style="font:600 26px/1.1 var(--cin);margin:0 0 6px">Réglages</h3>
+  p.innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button><h3 style="font:600 26px/1.1 var(--cin);margin:0 0 6px">Réglages</h3><p><button class="btn" id="infoBtn">Informations sur l'appli</button></p>
    ${user?`<p class="sub">Synchronisé · ${esc(user.email||'')}<br>Synchro : ${Object.keys(pend()).length} changement(s) en attente d'envoi${flush.err?' · erreur : '+esc(flush.err):''}${pull.err?' · lecture : '+esc(pull.err):''}</p><div class="foot" style="margin-top:0"><button class="btn" id="syncNow">Synchroniser maintenant</button></div>`:''}
    <label class="f" for="tKey">Clé TMDB</label><input type="text" id="tKey" value="${esc(tmdbKey())}" autocomplete="off" placeholder="Clé API v3 ou jeton de lecture">
    <div class="foot"><button class="btn" id="saveKey">Enregistrer la clé</button></div>
@@ -818,7 +850,8 @@ document.addEventListener('click',e=>{
   if(t.id==='close2'){closeSheet();scrollTo(0,0);return}
   if(t.id==='suggBtn'){suggestions();return}
   if(t.id==='backupBtn'){backup();return}
-  if(t.id==='setBtn'){settings();return}
+  if(t.id==='setBtn'||t.id==='setBack'){settings();return}
+  if(t.id==='infoBtn'){infoPage();return}
   if(t.id==='saveKey'){const k=$('#tKey').value.trim();try{localStorage.setItem('cz.tmdb',k)}catch(e){}if(sb&&user)sb.auth.updateUser({data:{tmdb:k}}).catch(()=>{});settings();render();toast('Clé TMDB enregistrée');return}
   if(t.id==='bfBtn'){backfill(t);return}
   if(t.id==='vtBtn'){refreshVotes(t);return}
