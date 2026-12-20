@@ -250,6 +250,8 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .rchips button{height:40px;padding:0 14px;border:1px solid var(--line);background:#0e0b0a;color:var(--dim);font-size:14px;border-radius:999px}
 .rchips button[aria-pressed=true]{border-color:var(--gold);color:var(--ink);background:linear-gradient(180deg,#3a0f18,#1a0a0d)}
 .radd{display:flex;gap:6px;margin-top:8px}.radd input{flex:1;min-width:0}
+.chosen{display:flex;flex-direction:column;gap:3px;margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--gold);background:#0e0b0a}
+.chosen b{font:600 18px/1.2 var(--cin)}.chosen span{font-size:13px;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -565,22 +567,22 @@ function openSheet(f,isNew){
   const p=$('#panel');
   const tierBtns=TIERS.map(([t,lab,c])=>`<button data-tier="${t}" aria-pressed="${(edit.tier||'?')===t}" title="${lab}" style="--tc:${c}"><b>${t}</b><small>${lab}</small></button>`).join('');
   const tblock=`<label class="f" for="fTitle">Titre</label><input type="text" id="fTitle" value="${esc(edit.title)}" autocomplete="off" enterkeyhint="search">
-   ${tmdbKey()?'<div class="foot" style="margin-top:10px"><button class="btn" id="aiFill">Chercher sur TMDB</button><span class="ai" id="aiMsg">'+(isNew?'Tape le titre, les propositions apparaissent juste en dessous.':'')+'</span></div><div class="picks" id="picks"></div>':''}`;
+   ${!tmdbKey()&&isNew?'<p class="ai">Ajoute ta clé TMDB dans Réglages pour pouvoir ajouter des films.</p>':''}${tmdbKey()?'<div class="foot" style="margin-top:10px"><button class="btn" id="aiFill">Chercher sur TMDB</button><span class="ai" id="aiMsg">'+(isNew?'Tape le titre, les propositions apparaissent juste en dessous.':'')+'</span></div><div class="picks" id="picks"></div>':''}`;
   p.innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button>
    ${isNew?'<h3 style="font:600 24px/1.1 var(--cin);margin:0 0 4px">Nouveau film</h3>'+tblock:''}
    ${isNew?'':phHead()}
    ${isNew?'':'<div hidden>'+tblock+'</div>'}
-   ${isNew?'<label class="f">Composition</label><div id="compo">'+compo(edit.genres)+'</div>':''}
+   ${isNew?'<div id="chosen" class="chosen" hidden></div><div hidden><div id="compo">'+compo(edit.genres)+'</div></div>':''}
    <label class="f">Statut</label><div class="seg2" id="fStatus">${[['avoir','À voir','◎'],['vu','Vu','✓'],['eviter','À éviter','⊘']].map(([s,l,ic])=>`<button data-st="${s}" aria-pressed="${edit.status===s}"><i>${ic}</i>${l}</button>`).join('')}</div>
    <div id="tierBox" ${edit.status==='vu'?'':'hidden'}><label class="f">Rang dans la tier list</label><div class="tiers2" id="fTier">${tierBtns}</div>
 </div>
    <div id="intBox" ${edit.status==='avoir'?'':'hidden'}><label class="f">Envie</label><div class="envie" id="fInt"><button data-int="-1" class="tiede" aria-pressed="${edit.interest===-1}">Tiède</button><span class="stars">${[1,2,3,4,5].map(n=>`<button data-int="${n}" class="star${(edit.interest||0)>=n?' lit':''}" aria-label="Envie ${n} sur 5" aria-pressed="${edit.interest===n}">✦</button>`).join('')}</span><button data-int="0" class="raz" aria-label="Pas d'avis" aria-pressed="${!edit.interest}">—</button></div>
 </div>
-   <div ${isNew?'':'hidden'}><label class="f">Genres</label><div class="seg" id="fGenres">${GENRES.map(g=>`<button data-gn="${g}" aria-pressed="${edit.genres.includes(g)}"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:${GC[g]}"></i>${g}</button>`).join('')}</div></div>
-   <div ${isNew?'':'hidden'}><label class="f" for="fYear">Année</label><input type="number" id="fYear" inputmode="numeric" value="${esc(edit.year||'')}"></div>
+   <div hidden><label class="f">Genres</label><div class="seg" id="fGenres">${GENRES.map(g=>`<button data-gn="${g}" aria-pressed="${edit.genres.includes(g)}"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:${GC[g]}"></i>${g}</button>`).join('')}</div></div>
+   <div hidden><label class="f" for="fYear">Année</label><input type="number" id="fYear" inputmode="numeric" value="${esc(edit.year||'')}"></div>
    <div id="recoBox" ${isNew||edit.status==='avoir'?'':'hidden'}><label class="f">Recommandé par</label><input type="hidden" id="fReco" value="${esc(edit.reco||'')}"><div class="rchips" id="rChips">${recoChips()}</div>
      <div class="radd"><input type="text" id="recoNew" placeholder="Ajouter une personne…" autocomplete="off" enterkeyhint="done"><button class="btn" id="recoAdd">Ajouter</button></div></div>
-   <div ${isNew?'':'hidden'}><label class="f" for="fDir">Réalisateur</label><input type="text" id="fDir" value="${esc(edit.dir||'')}">
+   <div hidden><label class="f" for="fDir">Réalisateur</label><input type="text" id="fDir" value="${esc(edit.dir||'')}">
    <label class="f" for="fSyn">Pitch</label><textarea id="fSyn">${esc(edit.syn||'')}</textarea></div>
    <label class="f" for="fNote">Ma note perso</label><textarea id="fNote">${esc(edit.note||'')}</textarea>
    <div class="foot actions">${isNew?'':'<button class="btn danger" id="del">Supprimer</button>'}<span class="sp"></span><button class="btn" id="cancel">Annuler</button><button class="btn red" id="ok">${isNew?'Ajouter':'Enregistrer'}</button></div>`;
@@ -614,6 +616,7 @@ function commit(){
   readForm();
   if(!edit.title){$('#fTitle').focus();return}
   const isNew=$('#panel').dataset.new==='1';
+  if(isNew&&!edit.tmdb){const m=$('#aiMsg');if(m)m.textContent='Choisis le film dans les propositions TMDB pour pouvoir l\'ajouter.';$('#fTitle').focus();return}
   const dup=findDup(edit);
   if(dup){openSheet(dup,false);toast(`« ${dup.title} » est déjà ${ST_LAB[dup.status]||'dans ta liste'} : voici sa fiche`);return}
   const prev=films.get(edit.id);
@@ -673,6 +676,8 @@ function applyPick(r){
   if(r.kind==='serie'||r.kind==='film'){edit.kind=r.kind;document.querySelectorAll('#fKind button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===r.kind))}
   if(Array.isArray(r.genres)){const g=r.genres.filter(x=>GENRES.includes(x));if(g.length){edit.genres=g;$('#compo').innerHTML=compo(g);document.querySelectorAll('#fGenres button').forEach(x=>x.setAttribute('aria-pressed',g.includes(x.dataset.gn)))}}
   refreshPoster();
+  const c=$('#chosen');if(c){c.dataset.title=edit.title=String(r.title||'');
+    c.innerHTML=`<b>${esc(r.title||'')}</b><span>${[r.year,r.kind==='serie'?'Série':'',r.vote?'★ '+String(r.vote).replace('.',','):''].filter(Boolean).map(esc).join(' · ')}</span>${r.director?`<span>Réalisation : ${esc(r.director)}</span>`:''}${(r.genres||[]).length?`<span>${esc(r.genres.join(', '))}</span>`:''}`;c.hidden=false}
 }
 async function suggestions(){
   const p=$('#panel');p.dataset.new='';
@@ -796,7 +801,7 @@ document.addEventListener('click',e=>{
   if(t.id==='tUp'||t.id==='tDown'){const id=edit.id;closeSheet();move(id,t.id==='tUp'?-1:1);toast('Déplacé dans son rang');return}
   if(t.id==='toTop'){const id=edit.id;const f=films.get(id);closeSheet();save({...f,order:minOrder('avoir')-10});toast(`« ${f.title} » est maintenant en tête`);return}
   if(t.id==='aiFill'){aiFill(false);return}
-  if(d.pick!==undefined){const x=picks[+d.pick];if(x){$('#aiMsg').textContent='Chargement de la fiche…';details(x.media_type,x.id).then(r=>{if(!edit)return;applyPick(r);$('#picks').innerHTML='';$('#aiMsg').textContent='Fiche remplie. Vérifie et enregistre.'}).catch(()=>$('#aiMsg').textContent='Impossible de charger la fiche.')}return}
+  if(d.pick!==undefined){const x=picks[+d.pick];if(x){$('#aiMsg').textContent='Chargement de la fiche…';details(x.media_type,x.id).then(r=>{if(!edit)return;applyPick(r);$('#picks').innerHTML='';$('#aiMsg').textContent='Film trouvé. Règle ce qui dépend de toi et ajoute-le.'}).catch(()=>$('#aiMsg').textContent='Impossible de charger la fiche.')}return}
   if(t.id==='ok'){commit();return}
   if(t.id==='del'){if(t.dataset.sure){const f=films.get(edit.id);closeSheet();remove(f.id);toast(`« ${f.title} » supprimé`,()=>save(f))}else{t.dataset.sure='1';t.textContent='Confirmer la suppression'}return}
   if(d.sadd!==undefined){const o=suggestions.list[+d.sadd];if(!o)return;t.disabled=true;t.textContent='…';
@@ -809,7 +814,7 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()})
 $('#qx').addEventListener('click',()=>{$('#q').value='';$('#qx').hidden=true;render();$('#q').blur()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='q')e.target.blur();if(e.key==='Enter'&&e.target.id==='recoNew'){e.preventDefault();addReco()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
-document.addEventListener('input',e=>{if(e.target.id==='q'){$('#qx').hidden=!e.target.value;render()}if(e.target.id==='fTitle'||e.target.id==='fYear')refreshPoster();if(e.target.id==='fTitle'&&$('#panel').dataset.new==='1'&&tmdbKey()){clearTimeout(aiFill.t);aiFill.t=setTimeout(()=>aiFill(true),450)}});
+document.addEventListener('input',e=>{if(e.target.id==='fTitle'&&edit&&$('#panel').dataset.new==='1'&&edit.tmdb){const c=$('#chosen');if(!c||e.target.value.trim()!==c.dataset.title){delete edit.tmdb;delete edit.cast;if(c)c.hidden=true}}if(e.target.id==='q'){$('#qx').hidden=!e.target.value;render()}if(e.target.id==='fTitle'||e.target.id==='fYear')refreshPoster();if(e.target.id==='fTitle'&&$('#panel').dataset.new==='1'&&tmdbKey()){clearTimeout(aiFill.t);aiFill.t=setTimeout(()=>aiFill(true),450)}});
 function importArr(a){let n=0;a.forEach(f=>{if(f&&f.id&&f.title&&['vu','avoir','eviter'].includes(f.status)){films.set(f.id,f);const o=pend();o[f.id]=f;setPend(o);n++}});cacheSave();render();dedupe();flush();return n}
 document.addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.files[0]){e.target.files[0].text().then(t=>{const a=JSON.parse(t);if(!Array.isArray(a))throw 0;const n=importArr(a);closeSheet();toast(n+' titres importés')}).catch(()=>{$('#bkMsg').textContent='Ce fichier n\'est pas une sauvegarde valide.'});return}});
 let skipPop=false;
