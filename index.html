@@ -214,8 +214,8 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .opt em{font-style:normal;color:var(--gold)}
 .opt.on{border-color:var(--gold);background:linear-gradient(90deg,#2a0d12,#100d0c);border-left:3px solid var(--red)}
 .psyn{margin-top:8px;color:var(--ink);font-style:italic;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
-.psyn.open{display:block;-webkit-line-clamp:unset}
-.row .syn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.psyn.open,.row .syn.open{display:block;-webkit-line-clamp:unset}
+.row .syn{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 </style>
 </head>
 <body>
@@ -697,7 +697,7 @@ function backup(){
 
 /* events */
 document.addEventListener('click',e=>{
-  const ps=e.target.closest('.psyn');if(ps){ps.classList.toggle('open');return}
+  const ps=e.target.closest('.psyn, .row .syn');if(ps){ps.classList.toggle('open');return}
   const t=e.target.closest('button');if(!t)return;
   const d=t.dataset;
   if(t.closest('nav')&&d.v){if(d.v!==view){view=d.v;history.pushState(null,'','#'+view)}render();scrollTo(0,0);return}
