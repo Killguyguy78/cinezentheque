@@ -289,6 +289,11 @@ button.ci{text-align:left;align-items:stretch}
 .tiers2 button{box-shadow:inset 0 -3px 0 var(--tc)}
 .tiers2 button b{color:color-mix(in srgb,var(--tc) 55%,#fff)}
 .tiers2 button[aria-pressed=true]{box-shadow:none}
+.tl{background:linear-gradient(180deg,var(--tc),var(--tn))!important;color:#141010!important}
+.tl small{color:#141010cc!important;font-weight:500!important}
+.tiers2 button[aria-pressed=true]{background:var(--tc)!important;color:#141010!important;border-color:#fff8!important}
+.tiers2 button[aria-pressed=true] b{color:#141010!important}
+.tiers2 button b{color:var(--tc)!important}
 </style>
 </head>
 <body>
@@ -328,7 +333,8 @@ button.ci{text-align:left;align-items:stretch}
 <script>
 {
 const GENRES=['Action','Animation','Aventure','Biopic','Comédie','Documentaire','Drame','Espionnage','Fantastique','Guerre','Historique','Horreur','Policier','Romance','Science-fiction','Sport','Thriller','Western'];
-const TIERS=[['S','Chef-d\'œuvre','#1d7a43'],['A','Excellent','#4f9a36'],['B','Bien','#a99a2c'],['C','Correct','#c57a26'],['D','Bof','#b2462a'],['E','À éviter','#7a1616'],['?','À classer','#3a3330']];
+const TIERS=[['S','Chef-d\'œuvre','#7be07b'],['A','Excellent','#b8dc4e'],['B','Bien','#ead44a'],['C','Correct','#eea33a'],['D','Bof','#e46a32'],['E','À éviter','#c63a2e'],['?','À classer','#8a817a']];
+const TNEXT=t=>{const i=TIERS.findIndex(x=>x[0]===t);return t==='?'||t==='E'?TIERS[i][2]:TIERS[i+1][2]};
 const GC={'Action':'#2e9e5a','Romance':'#e2639a','Comédie':'#e6b52e','Drame':'#4a55b5','Thriller':'#c0283a','Policier':'#4f7393','Guerre':'#7d7a3a','Historique':'#b07a3c','Science-fiction':'#22b5d3','Fantastique':'#8a5ad0','Horreur':'#5a0a10','Aventure':'#e0782a','Espionnage':'#9aa3ad','Biopic':'#a88a62','Sport':'#ef6f55','Western':'#9a4a24','Animation':'#4fd0a5','Documentaire':'#b8b2a6'};
 const mix=gs=>{const c=(gs&&gs.length?gs:['Drame']).slice(0,3).map(g=>GC[g]||'#555');return c.length===1?`linear-gradient(165deg,${c[0]},color-mix(in srgb,${c[0]} 35%,#000))`:`linear-gradient(165deg,${c.join(',')})`};
 const FONTS=["var(--beb)","'Cinzel',serif","var(--beb)","'Jost',sans-serif"];
@@ -505,7 +511,7 @@ function renderVu(){
   return '<section class="sec"><h2>Ton classement</h2><p class="sub">Touche une affiche pour la ranger dans un rang ou la déplacer dans son rang.</p>'+
    TIERS.map(([t,lab,col])=>{const fs=sortList(list.filter(f=>(f.tier||'?')===t));
     if(t==='?'&&!fs.length)return '';
-    return `<div class="tier ${fs.length?'':'empty'}" style="--tc:${col}"><div class="tl">${t==='?'?'?':t}<small>${lab}</small></div><div class="tg">`+
+    return `<div class="tier ${fs.length?'':'empty'}" style="--tc:${col};--tn:${TNEXT(t)}"><div class="tl">${t==='?'?'?':t}<small>${lab}</small></div><div class="tg">`+
      fs.map(f=>`<button data-id="${esc(f.id)}" aria-label="${esc(f.title)}">${poster(f)}</button>`).join('')+'</div></div>'}).join('')+'</section>';
 }
 function renderEviter(){
