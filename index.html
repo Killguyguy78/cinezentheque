@@ -259,6 +259,16 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .gear:active,.gear:hover{color:var(--gold);border-color:var(--gold)}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
 .sgrid .ci{width:auto}
+.slist{display:flex;flex-direction:column}
+.sr{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);text-align:left;width:100%}
+.sr .sp{width:46px;flex:none}.sr .sp .po{--fs:8px}
+.sr .sx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sr .sx b{font-weight:500;font-size:15px;line-height:1.25}
+.sr .sx small{font-size:12px;color:var(--dim)}
+.sr .sx em{font-style:italic;font-size:13px;color:#cfc6b6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sr .st{align-self:flex-start;margin-top:3px;font-size:11px;padding:2px 7px}
+.sr .po>*{display:none!important}
+.sr .sadd{flex:none;height:38px;padding:0 12px;font-size:13px}
 </style>
 </head>
 <body>
@@ -389,8 +399,8 @@ function renderSearch(){
   const raw=$('#q').value.trim(), q=norm(raw);
   const mine=[...films.values()].filter(f=>norm(f.title+' '+(f.dir||'')+' '+(f.reco||'')+' '+(f.note||'')).includes(q)).sort((a,b)=>(b.vote||0)-(a.vote||0));
   const lab=f=>f.status==='vu'?`<span class="st vu">Vu${f.tier?' · '+esc(f.tier):''}</span>`:f.status==='eviter'?'<span class="st">À éviter</span>':'<span class="st av">À voir</span>';
-  return `${mine.length?'<section class="sec"><h2>Dans ta liste</h2><div class="grid">'+mine.map(f=>`<button data-id="${esc(f.id)}" aria-label="${esc(f.title)}" class="gi">${poster(f)}<div class="gc">${lab(f)}</div></button>`).join('')+'</div></section>':''}
-  <section class="sec"><h2>Sur TMDB</h2>${mine.length?'':'<p class="sub">Pas dans ta liste. Voici les films qui peuvent correspondre :</p>'}<div class="${mine.length?'top10':'sgrid'}" id="sres">${tmdbKey()?'<p class="sub">Recherche…</p>':'<p class="sub">Ajoute ta clé TMDB dans Réglages pour chercher tous les films.</p>'}</div></section>`;
+  return `<section class="sec"><h2>Dans ta liste</h2>${mine.length?'<div class="slist">'+mine.map(f=>`<button class="sr" data-id="${esc(f.id)}"><span class="sp">${poster(f)}</span><span class="sx"><b>${esc(f.title)}</b><small>${[f.year,vt(f)?'★ '+vt(f):''].filter(Boolean).map(esc).join(' · ')}</small>${lab(f)}</span></button>`).join('')+'</div>':'<p class="sub">Aucun de tes films ne correspond à « '+esc(raw)+' ».</p>'}</section>
+  <section class="sec"><h2>Sur TMDB</h2><div class="slist" id="sres">${tmdbKey()?'<p class="sub">Recherche…</p>':'<p class="sub">Ajoute ta clé TMDB dans Réglages pour chercher tous les films.</p>'}</div></section>`;
 }
 let sSeq=0;
 function fillSearch(){
@@ -405,7 +415,7 @@ function fillSearch(){
       const items=(r.results||[]).filter(x=>(x.media_type==='movie'||x.media_type==='tv')&&!haveT.has(x.media_type+':'+x.id)).slice(0,20);
       if(!items.length){box.innerHTML='<p class="sub">Rien de nouveau sur TMDB pour cette recherche.</p>';return}
       box.innerHTML=items.map(x=>{const k=x.media_type+':'+x.id;cItems.set(k,x);const fo={title:x.title||x.name,year:yr(x),genres:mapG(x.genre_ids||[]),poster:okPath(x.poster_path)?x.poster_path:'',vote:Math.round((x.vote_average||0)*10)/10,kind:x.media_type==='tv'?'serie':'film'};
-        return `<div class="ci">${poster(fo)}<b>${esc(fo.title)}</b><span>${[fo.year,x.media_type==='tv'?'série':'',fo.vote?'★ '+fo.vote:''].filter(Boolean).map(esc).join(' · ')}</span>${x.overview?`<p>${esc(x.overview)}</p>`:''}<button class="btn" data-cadd="${k}" data-reco="">+ À voir</button></div>`}).join('');
+        return `<div class="sr"><span class="sp">${poster(fo)}</span><span class="sx"><b>${esc(fo.title)}</b><small>${[fo.year,x.media_type==='tv'?'série':'',fo.vote?'★ '+String(fo.vote).replace('.',','):''].filter(Boolean).map(esc).join(' · ')}</small>${x.overview?`<em>${esc(x.overview)}</em>`:''}</span><button class="btn sadd" data-cadd="${k}" data-reco="">+ À voir</button></div>`}).join('');
     }catch(e){if(my===sSeq&&$('#sres'))$('#sres').innerHTML='<p class="sub">TMDB injoignable pour le moment.</p>'}
   },350);
 }
