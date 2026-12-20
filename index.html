@@ -384,6 +384,7 @@ body.bg-metal header,body.bg-velours header{background:linear-gradient(#070606f2
 .nol .link{min-height:0;text-align:left;color:var(--ink)}
 .actions #fermer{display:none}.actions.clean #fermer{display:inline-flex}.actions.clean #cancel,.actions.clean #ok{display:none}
 .actions #fermer{min-width:0!important;height:36px!important;padding:0 18px!important;font-size:11px!important}
+.flag{font-size:15px;line-height:1;vertical-align:middle;margin-left:8px;padding:4px;opacity:.85}
 </style>
 </head>
 <body>
@@ -548,13 +549,13 @@ async function openTmdb(k,reco){
   const own=[...films.values()].find(f=>f.tmdb&&f.tmdb.type+':'+f.tmdb.id===k);if(own){openSheet(own,false);return}
   toast('Chargement de la fiche…');
   try{const r=await details(k.split(':')[0],x.id);
-    const f={id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:r.title,year:r.year,genres:r.genres,kind:r.kind,status:'avoir',tier:null,interest:0,reco:reco||'',note:'',syn:r.synopsis,dir:r.director,cast:r.cast,poster:r.poster,tmdb:r.tmdb,vote:r.vote,votes:r.votes,added:Date.now()};
+    const f={id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:r.title,year:r.year,genres:r.genres,kind:r.kind,status:'avoir',tier:null,interest:0,reco:reco||'',note:'',syn:r.synopsis,dir:r.director,cast:r.cast,ot:r.ot,ol:r.ol,tfr:1,poster:r.poster,tmdb:r.tmdb,vote:r.vote,votes:r.votes,added:Date.now()};
     $('#toast').hidden=true;openSheet(f,false,true);
   }catch(e){toast('Impossible de charger la fiche TMDB.')}
 }
 async function caddFilm(k,t){
   const x=cItems.get(k);if(!x)return;t.disabled=true;t.textContent='…';
-  try{const r=await details(k.split(':')[0],x.id);addNew({id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:r.title,year:r.year,genres:r.genres,kind:r.kind,status:'avoir',tier:null,interest:0,reco:t.dataset.reco!==undefined?t.dataset.reco:'',note:'',syn:r.synopsis,dir:r.director,cast:r.cast,poster:r.poster,tmdb:r.tmdb,vote:r.vote,votes:r.votes,order:maxOrder('avoir')+10,added:Date.now()})&&toast(`« ${r.title} » ajouté à ta liste à voir`)}
+  try{const r=await details(k.split(':')[0],x.id);addNew({id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:r.title,year:r.year,genres:r.genres,kind:r.kind,status:'avoir',tier:null,interest:0,reco:t.dataset.reco!==undefined?t.dataset.reco:'',note:'',syn:r.synopsis,dir:r.director,cast:r.cast,ot:r.ot,ol:r.ol,tfr:1,poster:r.poster,tmdb:r.tmdb,vote:r.vote,votes:r.votes,order:maxOrder('avoir')+10,added:Date.now()})&&toast(`« ${r.title} » ajouté à ta liste à voir`)}
   catch(e){t.disabled=false;t.textContent='+ À voir'}
 }
 function marks(i){if(i<0)return '<span class="marks tiede" title="Envie tiède">~ tiède</span>';if(!i)return '';return `<span class="marks" title="Envie ${i}/5">${'✦'.repeat(i)}</span>`}
@@ -697,14 +698,22 @@ function minOrder(status){return Math.min(0,...[...films.values()].filter(f=>f.s
 let edit=null;
 function phHead(){const f=edit;
   const info=[['Réalisation',f.dir],['Avec',(f.cast||[]).join(', ')||(f.tmdb&&tmdbKey()&&!f.cast?'…':'')],['Année',f.year],['Genres',(f.genres||[]).join(', ')]].filter(x=>x[1]);
-  return `<div class="ph"><div id="pp">${poster(edit)}</div><div><h3 id="ptitle">${esc(f.title)}</h3><p id="psub">${[f.kind==='serie'?'Série':'',vt(f)?'★ '+vt(f)+' / 10 sur TMDB':''].filter(Boolean).map(esc).join(' · ')}${vdot(f)}${+f.votes>0?`<br><small>${(+f.votes).toLocaleString('fr-FR')} votes</small>`:''}</p></div></div>
+  return `<div class="ph"><div id="pp">${poster(edit)}</div><div><h3><span id="ptitle">${esc(f.title)}</span>${f.tmdb&&tmdbKey()?'<button class="flag" id="tLang" aria-label="Titre en anglais" title="Titre en anglais">🇬🇧</button>':''}</h3><p id="psub">${[f.kind==='serie'?'Série':'',vt(f)?'★ '+vt(f)+' / 10 sur TMDB':''].filter(Boolean).map(esc).join(' · ')}${vdot(f)}${+f.votes>0?`<br><small>${(+f.votes).toLocaleString('fr-FR')} votes</small>`:''}</p></div></div>
   <dl class="info" id="pinfo">${info.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
   ${f.syn?`<p class="lbl">Description</p><p class="psyn" title="Toucher pour lire toute la description">${esc(f.syn)}</p>`:''}`}
+async function toggleLang(btn){
+  const pt=$('#ptitle');if(!pt||!edit)return;
+  if(pt.dataset.en){pt.textContent=edit.title;delete pt.dataset.en;btn.textContent='🇬🇧';btn.title='Titre en anglais';return}
+  let en=edit.ten||(edit.ol==='en'&&edit.ot?edit.ot:'');
+  if(!en&&edit.tmdb){try{btn.disabled=true;const d=await tmdb(`/${edit.tmdb.type}/${edit.tmdb.id}`,{language:'en-US'});en=d.title||d.name||'';
+    const g=films.get(edit.id);if(g&&en){save({...g,ten:en})}edit.ten=en}catch(e){}finally{btn.disabled=false}}
+  if(!en){toast('Titre anglais introuvable');return}
+  pt.textContent=en;pt.dataset.en='1';btn.textContent='🇫🇷';btn.title='Titre en français'}
 async function loadCast(id){
-  const f=films.get(id);if(!f||!f.tmdb||f.cast||!tmdbKey())return;
+  const f=films.get(id);if(!f||!f.tmdb||(f.cast&&f.tfr)||!tmdbKey())return;
   try{const r=await details(f.tmdb.type,f.tmdb.id);const g=films.get(id);if(!g)return;
-    const n={...g,cast:r.cast||[],dir:g.dir||r.director,syn:g.syn||r.synopsis};save(n);
-    if(edit&&edit.id===id){edit.cast=n.cast;edit.dir=n.dir;const dl=$('#pinfo');if(dl){const tmp=document.createElement('div');tmp.innerHTML=phHead();dl.replaceWith(tmp.querySelector('#pinfo'))}}
+    const n={...g,cast:r.cast||[],dir:g.dir||r.director,syn:g.syn||r.synopsis,title:r.title||g.title,ot:r.ot,ol:r.ol,tfr:1};save(n);
+    if(edit&&edit.id===id){edit.cast=n.cast;edit.dir=n.dir;edit.title=n.title;edit.ot=n.ot;edit.ol=n.ol;edit.tfr=1;const pt=$('#ptitle');if(pt&&!pt.dataset.en)pt.textContent=n.title;const ft=$('#fTitle');if(ft)ft.value=n.title;const dl=$('#pinfo');if(dl){const tmp=document.createElement('div');tmp.innerHTML=phHead();dl.replaceWith(tmp.querySelector('#pinfo'))}}
   }catch(e){}
 }
 const recoOf=f=>String((f&&f.reco)||'').split(',').map(x=>x.trim()).filter(Boolean);
@@ -818,7 +827,7 @@ async function details(type,id){
   const dir=type==='movie'?((d.credits&&d.credits.crew)||[]).filter(c=>c.job==='Director').map(c=>c.name).slice(0,2).join(', '):(d.created_by||[]).map(c=>c.name).slice(0,2).join(', ');
   const syn=(d.overview||'').trim();
   const cast=((d.credits&&d.credits.cast)||[]).slice(0,5).map(c=>c.name);
-  return {cast,title:d.title||d.name,year:yr(d),kind:type==='tv'?'serie':'film',genres:mapG((d.genres||[]).map(g=>g.id)),director:dir,synopsis:syn,poster:okPath(d.poster_path)?d.poster_path:'',tmdb:{type,id:d.id},vote:Math.round((d.vote_average||0)*10)/10,votes:d.vote_count||0};
+  return {cast,ot:d.original_title||d.original_name||'',ol:d.original_language||'',title:d.title||d.name,year:yr(d),kind:type==='tv'?'serie':'film',genres:mapG((d.genres||[]).map(g=>g.id)),director:dir,synopsis:syn,poster:okPath(d.poster_path)?d.poster_path:'',tmdb:{type,id:d.id},vote:Math.round((d.vote_average||0)*10)/10,votes:d.vote_count||0};
 }
 function checkOwned(){const ok=$('#ok');if(!ok||$('#panel').dataset.new!=='1')return;const d=edit&&edit.tmdb?findDup(edit):null;const c=$('#chosen');
   if(d){ok.textContent='Consulter';ok.dataset.goto=d.id;const m=$('#aiMsg');if(m)m.innerHTML=`<span class="owned">Déjà ${esc(ST_LAB[d.status]||'dans ta liste')}${d.status==='vu'&&d.tier?' (rang '+esc(d.tier)+')':''}.</span> Touche « Consulter » pour ouvrir sa fiche.`;if(c)c.classList.add('own');$('#panel').classList.add('ownedp')}
@@ -828,7 +837,7 @@ function applyPick(r){
   $('#fYear').value=r.year?(parseInt(r.year,10)||''):'';
   if(r.director)$('#fDir').value=String(r.director);
   if(r.synopsis)$('#fSyn').value=String(r.synopsis);
-  if(r.cast)edit.cast=r.cast;if(r.poster!==undefined)edit.poster=r.poster; if(r.tmdb)edit.tmdb=r.tmdb; if(r.vote!==undefined){edit.vote=r.vote;edit.votes=r.votes}
+  if(r.cast)edit.cast=r.cast;if(r.ot!==undefined){edit.ot=r.ot;edit.ol=r.ol;edit.tfr=1}if(r.poster!==undefined)edit.poster=r.poster; if(r.tmdb)edit.tmdb=r.tmdb; if(r.vote!==undefined){edit.vote=r.vote;edit.votes=r.votes}
   if(r.kind==='serie'||r.kind==='film'){edit.kind=r.kind;document.querySelectorAll('#fKind button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===r.kind))}
   if(Array.isArray(r.genres)){const g=r.genres.filter(x=>GENRES.includes(x));if(g.length){edit.genres=g;$('#compo').innerHTML=compo(g);document.querySelectorAll('#fGenres button').forEach(x=>x.setAttribute('aria-pressed',g.includes(x.dataset.gn)))}}
   refreshPoster();
@@ -878,7 +887,8 @@ async function refreshVotes(btn){
     msg.textContent=`Notes et résumés : ${i+1} / ${todo.length} : ${f.title}`; bar.style.width=((i+1)/todo.length*100)+'%';
     try{const d=await tmdb(`/${f.tmdb.type}/${f.tmdb.id}`);const v=Math.round((d.vote_average||0)*10)/10;const ov=(d.overview||'').trim(), cur=(f.syn||'').replace(/…$/,'').trim();
       const fixSyn=ov&&ov.length>cur.length&&(!cur||(f.syn||'').endsWith('…')||ov.startsWith(cur.slice(0,40)));
-      if(v!==f.vote||d.vote_count!==f.votes||fixSyn){save({...films.get(f.id),vote:v,votes:d.vote_count||0,...(fixSyn?{syn:ov}:{})})}ok++}
+      const tfr=d.title||d.name||'';const fixT=tfr&&(tfr!==f.title||!f.tfr);
+      if(v!==f.vote||d.vote_count!==f.votes||fixSyn||fixT){save({...films.get(f.id),vote:v,votes:d.vote_count||0,...(fixSyn?{syn:ov}:{}),...(fixT?{title:tfr,ot:d.original_title||d.original_name||'',ol:d.original_language||'',tfr:1}:{})})}ok++}
     catch(e){if(String(e.message).includes('401')){msg.textContent='Clé TMDB refusée.';btn.disabled=false;return}}
     await new Promise(r=>setTimeout(r,80));
   }
@@ -972,6 +982,7 @@ document.addEventListener('click',e=>{
   if(t.id==='backupBtn'){backup();return}
   if(t.id==='setBtn'||t.id==='setBack'){settings();return}
   if(t.id==='infoBtn'){infoPage();return}
+  if(t.id==='tLang'){toggleLang(t);return}
   if(t.id==='nolBtn'){const b=$('#nolBox');b.hidden=!b.hidden;t.textContent=b.hidden?'Voir la liste':'Masquer la liste';return}
   if(d.obg!==undefined){localStorage.setItem('cz.bg',d.obg);document.body.className=document.body.className.replace(/\bbg-\w+/g,'').trim();document.body.classList.add('bg-'+d.obg);settings();return}
   if(t.id==='saveKey'){const k=$('#tKey').value.trim();try{localStorage.setItem('cz.tmdb',k)}catch(e){}if(sb&&user)sb.auth.updateUser({data:{tmdb:k}}).catch(()=>{});settings();render();toast('Clé TMDB enregistrée');return}
@@ -1001,7 +1012,7 @@ document.addEventListener('click',e=>{
   if(t.id==='delNo'){const bar=t.closest('.actions');bar.innerHTML=bar.dataset.prev;bar.classList.remove('confirm');return}
   if(t.id==='delYes'){const f=films.get(edit.id);closeSheet();remove(f.id);toast(`« ${f.title} » supprimé`,()=>save(f));return}
   if(d.sadd!==undefined){const o=suggestions.list[+d.sadd];if(!o)return;t.disabled=true;t.textContent='…';
-    details(o.x.media_type,o.x.id).then(r=>{addNew({id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:r.title,year:r.year,genres:r.genres,kind:r.kind,status:'avoir',tier:null,interest:0,reco:'',note:'',syn:r.synopsis,dir:r.director,cast:r.cast,poster:r.poster,tmdb:r.tmdb,vote:r.vote,votes:r.votes,order:maxOrder('avoir')+10,added:Date.now()})?t.textContent='Ajouté':t.textContent='Déjà là'}).catch(()=>{t.disabled=false;t.textContent='+ À voir'});return}
+    details(o.x.media_type,o.x.id).then(r=>{addNew({id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:r.title,year:r.year,genres:r.genres,kind:r.kind,status:'avoir',tier:null,interest:0,reco:'',note:'',syn:r.synopsis,dir:r.director,cast:r.cast,ot:r.ot,ol:r.ol,tfr:1,poster:r.poster,tmdb:r.tmdb,vote:r.vote,votes:r.votes,order:maxOrder('avoir')+10,added:Date.now()})?t.textContent='Ajouté':t.textContent='Déjà là'}).catch(()=>{t.disabled=false;t.textContent='+ À voir'});return}
   if(t.id==='copyJson'){navigator.clipboard.writeText(backup.json).then(()=>$('#bkMsg').textContent='Copié dans le presse-papiers.',()=>{$('#imp').value=backup.json;$('#imp').select();$('#bkMsg').textContent='Copie bloquée : le texte est sélectionné ci-dessous, copie-le à la main.'});return}
   if(t.id==='doImp'){try{const a=JSON.parse($('#imp').value);if(!Array.isArray(a))throw 0;const n=importArr(a);closeSheet();toast(n+' titres restaurés')}catch(err){$('#bkMsg').textContent='Ce texte n\'est pas une sauvegarde valide.'}return}
 });
