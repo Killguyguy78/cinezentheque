@@ -365,7 +365,7 @@ const sortBar=()=>`<div class="seg sortbar">${SORTS.map(([k,l])=>`<button data-t
 function renderTous(){
   const list=sortList([...filtered('vu'),...filtered('avoir')]);
   if(!list.length)return '<p class="empty-msg">Aucun film ne correspond à ces filtres.</p>';
-  const lab=f=>f.status==='vu'?`<span class="sb vu">✓ Vu${f.tier?` <b>${esc(f.tier)}</b>`:''}</span>`:'<span class="sb av">◎ À voir</span>';
+  const lab=f=>f.status==='vu'?`<span class="sb vu">Vu${f.tier?` <b>${esc(f.tier)}</b>`:''}</span>`:'<span class="sb av">À voir</span>';
   return `<section class="sec"><h2>Tous tes films</h2><p class="sub">Tes films vus et à voir réunis.</p><div class="grid">`+
     list.map(f=>`<button data-id="${esc(f.id)}" aria-label="${esc(f.title)}" class="gi gt">${poster(f)}${lab(f)}</button>`).join('')+'</div></section>';
 }
@@ -610,7 +610,7 @@ function openSheet(f,isNew,preview){
    ${isNew?'':phHead()}
    ${isNew?'':'<div hidden>'+tblock+'</div>'}
    ${isNew?'<div id="chosen" class="chosen" hidden></div><div hidden><div id="compo">'+compo(edit.genres)+'</div></div>':''}
-   <label class="f">Statut</label><div class="seg2" id="fStatus">${[['avoir','À voir','◎'],['vu','Vu','✓'],['eviter','À éviter','⊘']].map(([s,l,ic])=>`<button data-st="${s}" aria-pressed="${edit.status===s}"><i>${ic}</i>${l}</button>`).join('')}</div>
+   <label class="f">Statut</label><div class="seg2" id="fStatus">${[['avoir','À voir'],['vu','Vu'],['eviter','À éviter']].map(([s,l])=>`<button data-st="${s}" aria-pressed="${edit.status===s}">${l}</button>`).join('')}</div>
    <div id="tierBox" ${edit.status==='vu'?'':'hidden'}><label class="f">Rang dans la tier list</label><div class="tiers2" id="fTier">${tierBtns}</div>
 </div>
    <div id="intBox" ${edit.status==='avoir'?'':'hidden'}><label class="f">Envie</label><div class="envie" id="fInt"><span class="stars">${[1,2,3,4,5].map(n=>`<button data-int="${n}" class="star${(edit.interest||0)>=n?' lit':''}" aria-label="Envie ${n} sur 5" aria-pressed="${edit.interest===n}">✦</button>`).join('')}</span></div>
