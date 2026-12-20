@@ -378,6 +378,10 @@ body.bg-metal header,body.bg-velours header{background:linear-gradient(#070606f2
 .ai .owned{font-size:13px}
 .chosen.own{border-left-color:var(--gold)!important;background:#1a1510!important}
 #panel.ownedp label.f:not([for=fTitle]),#panel.ownedp #fStatus,#panel.ownedp #tierBox,#panel.ownedp #intBox,#panel.ownedp #recoBox,#panel.ownedp #fNote{display:none!important}
+.nol{list-style:none;padding:0;margin:8px 0 0;max-height:260px;overflow:auto;border:1px solid #2c2522}
+.nol li{padding:8px 12px;border-bottom:1px solid #2c2522;font-size:14px}
+.nol small{color:var(--dim)}
+.nol .link{min-height:0;text-align:left;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -912,12 +916,13 @@ function infoPage(){
 function settings(){
   const p=$('#panel');p.dataset.new='';
   const miss=[...films.values()].filter(f=>!f.tmdb&&!f.noTmdb).length;
+  const nol=[...films.values()].filter(f=>!f.tmdb).sort((a,b)=>a.title.localeCompare(b.title,'fr'));
   p.innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button><h3 style="font:600 26px/1.1 var(--cin);margin:0 0 6px">Réglages</h3><p><button class="btn" id="infoBtn">Informations sur l'appli</button></p>
    ${user?`<p class="sub">Synchronisé · ${esc(user.email||'')}<br>Synchro : ${Object.keys(pend()).length} changement(s) en attente d'envoi${flush.err?' · erreur : '+esc(flush.err):''}${pull.err?' · lecture : '+esc(pull.err):''}</p><div class="foot" style="margin-top:0"><button class="btn" id="syncNow">Synchroniser maintenant</button></div>`:''}
    <label class="f">Fond de l'appli</label><div class="opts three">${[['metal','Métal brossé'],['velours','Velours'],['noir','Noir uni']].map(([k,l])=>opt('data-obg',k,l,(localStorage.getItem('cz.bg')||'metal')===k)).join('')}</div>
    <label class="f" for="tKey">Clé TMDB</label><input type="text" id="tKey" value="${esc(tmdbKey())}" autocomplete="off" placeholder="Clé API v3 ou jeton de lecture">
    <div class="foot"><button class="btn" id="saveKey">Enregistrer la clé</button></div>
-   <label class="f">Affiches et fiches TMDB</label><p class="sub" style="margin:0">${miss} titres sans lien TMDB.</p><div class="prog"><i id="bfBar"></i></div><p class="ai" id="bfMsg"></p>
+   <label class="f">Affiches et fiches TMDB</label><p class="sub" style="margin:0">${miss} titres sans lien TMDB${nol.length>miss?` (et ${nol.length-miss} introuvables)`:''}. ${nol.length?'<button class="link" id="nolBtn">Voir la liste</button>':''}</p><div id="nolBox" hidden><ul class="nol">${nol.map(f=>`<li><button data-id="${esc(f.id)}" class="link">${esc(f.title)}</button>${f.year?' <small>'+esc(f.year)+'</small>':''}${f.noTmdb?' <small>· introuvable</small>':''}</li>`).join('')}</ul></div><div class="prog"><i id="bfBar"></i></div><p class="ai" id="bfMsg"></p>
    <div class="foot"><button class="btn red" id="bfBtn" ${miss&&tmdbKey()?'':'disabled'}>Récupérer les affiches manquantes</button><button class="btn" id="vtBtn" ${tmdbKey()?'':'disabled'}>Mettre à jour notes et résumés</button></div>
    <label class="f">Sauvegarde</label>
    <div class="foot" style="margin-top:0"><button class="btn" id="dlJson">Télécharger ma collection</button><button class="btn" id="backupBtn">Copier / restaurer</button></div>
@@ -964,6 +969,7 @@ document.addEventListener('click',e=>{
   if(t.id==='backupBtn'){backup();return}
   if(t.id==='setBtn'||t.id==='setBack'){settings();return}
   if(t.id==='infoBtn'){infoPage();return}
+  if(t.id==='nolBtn'){const b=$('#nolBox');b.hidden=!b.hidden;t.textContent=b.hidden?'Voir la liste':'Masquer la liste';return}
   if(d.obg!==undefined){localStorage.setItem('cz.bg',d.obg);document.body.className=document.body.className.replace(/\bbg-\w+/g,'').trim();document.body.classList.add('bg-'+d.obg);settings();return}
   if(t.id==='saveKey'){const k=$('#tKey').value.trim();try{localStorage.setItem('cz.tmdb',k)}catch(e){}if(sb&&user)sb.auth.updateUser({data:{tmdb:k}}).catch(()=>{});settings();render();toast('Clé TMDB enregistrée');return}
   if(t.id==='bfBtn'){backfill(t);return}
