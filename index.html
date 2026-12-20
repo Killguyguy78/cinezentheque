@@ -552,7 +552,7 @@ async function aiFill(auto){
     picks=list;
     if(!list.length){m.textContent='Rien trouvé sur TMDB, vérifie l\'orthographe ou remplis à la main.';box.innerHTML='';return}
     m.textContent='Choisis le bon :';
-    requestAnimationFrame(()=>{const i=$('#fTitle');if(i)i.scrollIntoView({block:'start'})});
+    requestAnimationFrame(()=>{const p=$('#panel');if(p)p.scrollTop=0;$('#sheet').scrollTop=0});
     box.innerHTML=list.map((x,i)=>`<button data-pick="${i}">${okPath(x.poster_path)?`<img alt="" src="https://image.tmdb.org/t/p/w92${x.poster_path}">`:'<img alt="">'}<span class="pc"><b>${esc(x.title||x.name)}</b><span>${[yr(x),x.media_type==='tv'?'série':'film'].filter(Boolean).map(esc).join(' · ')}</span></span></button>`).join('');
   }catch(e){m.textContent=String(e.message).includes('401')?'Clé TMDB refusée : vérifie-la dans les Réglages.':'TMDB injoignable pour le moment.'}
 }
