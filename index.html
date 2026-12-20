@@ -329,6 +329,10 @@ label.f{margin:20px 0 8px!important;font:500 10.5px/1 'Jost'!important;letter-sp
 .radd input{height:40px!important;min-height:40px!important;font-size:15px!important}
 .radd .btn{height:40px!important;padding:0 12px!important}
 .chosen{border-color:#2c2522!important}
+.chosen{flex-direction:row!important;gap:14px!important;align-items:center}
+.chosen .cpo{width:72px;flex:none}.chosen .cpo .po{--fs:11px}.chosen .po .vt{display:none!important}
+.chosen .cin{display:flex;flex-direction:column;gap:3px;min-width:0}
+.chosen .cin span{font-size:13px;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -774,7 +778,7 @@ function applyPick(r){
   if(Array.isArray(r.genres)){const g=r.genres.filter(x=>GENRES.includes(x));if(g.length){edit.genres=g;$('#compo').innerHTML=compo(g);document.querySelectorAll('#fGenres button').forEach(x=>x.setAttribute('aria-pressed',g.includes(x.dataset.gn)))}}
   refreshPoster();
   const c=$('#chosen');if(c){c.dataset.title=edit.title=String(r.title||'');
-    c.innerHTML=`<b>${esc(r.title||'')}</b><span>${[r.year,r.kind==='serie'?'Série':'',r.vote?'★ '+String(r.vote).replace('.',','):''].filter(Boolean).map(esc).join(' · ')}</span>${r.director?`<span>Réalisation : ${esc(r.director)}</span>`:''}${(r.genres||[]).length?`<span>${esc(r.genres.join(', '))}</span>`:''}`;c.hidden=false}
+    c.innerHTML=`<span class="cpo">${poster(edit)}</span><span class="cin"><b>${esc(r.title||'')}</b><span>${[r.year,r.kind==='serie'?'Série':'',r.vote?'★ '+String(r.vote).replace('.',','):''].filter(Boolean).map(esc).join(' · ')}</span>${r.director?`<span>Réalisation : ${esc(r.director)}</span>`:''}${(r.genres||[]).length?`<span>${esc(r.genres.join(', '))}</span>`:''}</span>`;c.hidden=false}
 }
 async function suggestions(){
   const p=$('#panel');p.dataset.new='';
