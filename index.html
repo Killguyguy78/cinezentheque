@@ -213,6 +213,9 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .opt i{width:10px;height:10px;border-radius:50%;flex:none}
 .opt em{font-style:normal;color:var(--gold)}
 .opt.on{border-color:var(--gold);background:linear-gradient(90deg,#2a0d12,#100d0c);border-left:3px solid var(--red)}
+.psyn{margin-top:8px;color:var(--ink);font-style:italic;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.psyn.open{display:block;-webkit-line-clamp:unset}
+.row .syn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 </style>
 </head>
 <body>
@@ -504,7 +507,7 @@ function minOrder(status){return Math.min(0,...[...films.values()].filter(f=>f.s
 
 /* sheet */
 let edit=null;
-function phHead(){const f=edit;return `<div class="ph"><div id="pp">${poster(edit)}</div><div><h3 id="ptitle">${esc(f.title)}</h3><p id="psub">${[edit.kind==='serie'?'Série':'',edit.year,edit.dir,vt(edit)?'★ '+vt(edit)+' / 10 sur TMDB':''].filter(Boolean).map(esc).join(' · ')}</p>${edit.syn?`<p style="margin-top:8px;color:var(--ink);font-style:italic">${esc(edit.syn)}</p>`:''}</div></div>`}
+function phHead(){const f=edit;return `<div class="ph"><div id="pp">${poster(edit)}</div><div><h3 id="ptitle">${esc(f.title)}</h3><p id="psub">${[edit.kind==='serie'?'Série':'',edit.year,edit.dir,vt(edit)?'★ '+vt(edit)+' / 10 sur TMDB':''].filter(Boolean).map(esc).join(' · ')}</p>${edit.syn?`<p class="psyn" title="Toucher pour lire tout le pitch">${esc(edit.syn)}</p>`:''}</div></div>`}
 function openSheet(f,isNew){
   edit={...f,genres:[...(f.genres||[])]};
   const p=$('#panel');
@@ -514,18 +517,18 @@ function openSheet(f,isNew){
   p.innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button>
    ${isNew?'<h3 style="font:600 24px/1.1 var(--cin);margin:0 0 4px">Nouveau film</h3>'+tblock:''}
    ${isNew?'':phHead()}
-   ${isNew?'':'<label class="f">Composition</label><div id="compo">'+compo(edit.genres)+'</div>'+tblock}
+   ${isNew?'':'<div hidden>'+tblock+'</div>'}
    ${isNew?'<label class="f">Composition</label><div id="compo">'+compo(edit.genres)+'</div>':''}
    <label class="f">Statut</label><div class="seg" id="fStatus">${[['avoir','À voir'],['vu','Vu'],['eviter','À éviter']].map(([s,l])=>`<button data-st="${s}" aria-pressed="${edit.status===s}">${l}</button>`).join('')}</div>
    <div id="tierBox" ${edit.status==='vu'?'':'hidden'}><label class="f">Rang dans la tier list</label><div class="seg tiers" id="fTier">${tierBtns}</div>
      ${isNew?'':'<div class="seg" style="margin-top:8px"><button id="tUp">◀ Plus haut dans le rang</button><button id="tDown">Plus bas ▶</button></div>'}</div>
    <div id="intBox" ${edit.status==='avoir'?'':'hidden'}><label class="f">Envie</label><div class="seg" id="fInt">${[[-1,'~'],[0,'—'],[1,'✦'],[2,'✦✦'],[3,'✦✦✦'],[4,'✦✦✦✦'],[5,'✦✦✦✦✦']].map(([n,l])=>`<button data-int="${n}" aria-pressed="${(edit.interest||0)===n}">${l}</button>`).join('')}</div>
      ${isNew?'':'<div class="seg" style="margin-top:8px"><button id="toTop">Mettre en tête de liste</button></div>'}</div>
-   <label class="f">Genres</label><div class="seg" id="fGenres">${GENRES.map(g=>`<button data-gn="${g}" aria-pressed="${edit.genres.includes(g)}"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:${GC[g]}"></i>${g}</button>`).join('')}</div>
-   <div class="two"><div><label class="f" for="fYear">Année</label><input type="number" id="fYear" inputmode="numeric" value="${esc(edit.year||'')}"></div>
+   <div ${isNew?'':'hidden'}><label class="f">Genres</label><div class="seg" id="fGenres">${GENRES.map(g=>`<button data-gn="${g}" aria-pressed="${edit.genres.includes(g)}"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:${GC[g]}"></i>${g}</button>`).join('')}</div></div>
+   <div class="${isNew?'two':''}"><div ${isNew?'':'hidden'}><label class="f" for="fYear">Année</label><input type="number" id="fYear" inputmode="numeric" value="${esc(edit.year||'')}"></div>
    <div><label class="f" for="fReco">Recommandé par</label><input type="text" id="fReco" list="recoList" value="${esc(edit.reco)}" autocomplete="off"><datalist id="recoList">${[...new Set([...films.values()].map(f=>f.reco).filter(Boolean))].map(r=>`<option value="${esc(r)}">`).join('')}</datalist></div></div>
-   <label class="f" for="fDir">Réalisateur</label><input type="text" id="fDir" value="${esc(edit.dir||'')}">
-   <label class="f" for="fSyn">Pitch</label><textarea id="fSyn">${esc(edit.syn||'')}</textarea>
+   <div ${isNew?'':'hidden'}><label class="f" for="fDir">Réalisateur</label><input type="text" id="fDir" value="${esc(edit.dir||'')}">
+   <label class="f" for="fSyn">Pitch</label><textarea id="fSyn">${esc(edit.syn||'')}</textarea></div>
    <label class="f" for="fNote">Ma note perso</label><textarea id="fNote">${esc(edit.note||'')}</textarea>
    <div class="foot actions">${isNew?'':'<button class="btn danger" id="del">Supprimer</button>'}<span class="sp"></span><button class="btn" id="cancel">Annuler</button><button class="btn red" id="ok">${isNew?'Ajouter':'Enregistrer'}</button></div>`;
   p.dataset.new=isNew?'1':'';
@@ -694,6 +697,7 @@ function backup(){
 
 /* events */
 document.addEventListener('click',e=>{
+  const ps=e.target.closest('.psyn');if(ps){ps.classList.toggle('open');return}
   const t=e.target.closest('button');if(!t)return;
   const d=t.dataset;
   if(t.closest('nav')&&d.v){if(d.v!==view){view=d.v;history.pushState(null,'','#'+view)}render();scrollTo(0,0);return}
