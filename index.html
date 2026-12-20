@@ -138,8 +138,9 @@ label.f{display:block;margin:14px 0 6px;font-size:13px;color:var(--dim)}
 .row .po .vt{display:none}
 .rec{white-space:nowrap}
 .gi{text-align:left}
-nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
-nav button{flex:1 0 auto;padding:0 10px!important}
+nav{gap:0}
+nav button{flex:1 1 0;min-width:0;padding:0 2px!important;height:50px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+nav button b{margin-left:0!important;font-size:11px!important;line-height:1}
 .sortbar{margin:0 0 16px}.sortbar button{height:38px;font-size:14px}
 .nomv .mv{display:none}.nomv .row{grid-template-columns:2.6em 64px minmax(0,1fr)}
 .sheet.top{align-items:flex-start}
@@ -196,6 +197,7 @@ nav button{padding:0 2px}
 body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .toast{bottom:calc(84px + env(safe-area-inset-bottom))!important}
 .sheet{z-index:20}
+.add{height:34px!important;padding:0 12px!important;font-size:13px!important;border-left-width:2px!important}
 </style>
 </head>
 <body>
