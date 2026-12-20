@@ -473,7 +473,7 @@ function minOrder(status){return Math.min(0,...[...films.values()].filter(f=>f.s
 
 /* sheet */
 let edit=null;
-function phHead(){const f=edit;return `<div class="ph"><div id="pp">${poster(edit)}</div><div><h3 id="ptitle">${esc(f.title)}</h3><p id="psub">${[edit.year,edit.dir,vt(edit)?'★ '+vt(edit)+' / 10 sur TMDB':''].filter(Boolean).map(esc).join(' · ')}</p>${edit.syn?`<p style="margin-top:8px;color:var(--ink);font-style:italic">${esc(edit.syn)}</p>`:''}</div></div>`}
+function phHead(){const f=edit;return `<div class="ph"><div id="pp">${poster(edit)}</div><div><h3 id="ptitle">${esc(f.title)}</h3><p id="psub">${[edit.kind==='serie'?'Série':'',edit.year,edit.dir,vt(edit)?'★ '+vt(edit)+' / 10 sur TMDB':''].filter(Boolean).map(esc).join(' · ')}</p>${edit.syn?`<p style="margin-top:8px;color:var(--ink);font-style:italic">${esc(edit.syn)}</p>`:''}</div></div>`}
 function openSheet(f,isNew){
   edit={...f,genres:[...(f.genres||[])]};
   const p=$('#panel');
@@ -490,7 +490,6 @@ function openSheet(f,isNew){
      ${isNew?'':'<div class="seg" style="margin-top:8px"><button id="tUp">◀ Plus haut dans le rang</button><button id="tDown">Plus bas ▶</button></div>'}</div>
    <div id="intBox" ${edit.status==='avoir'?'':'hidden'}><label class="f">Envie</label><div class="seg" id="fInt">${[[-1,'~'],[0,'—'],[1,'✦'],[2,'✦✦'],[3,'✦✦✦'],[4,'✦✦✦✦'],[5,'✦✦✦✦✦']].map(([n,l])=>`<button data-int="${n}" aria-pressed="${(edit.interest||0)===n}">${l}</button>`).join('')}</div>
      ${isNew?'':'<div class="seg" style="margin-top:8px"><button id="toTop">Mettre en tête de liste</button></div>'}</div>
-   <label class="f">Type</label><div class="seg" id="fKind"><button data-k="film" aria-pressed="${edit.kind!=='serie'}">Film</button><button data-k="serie" aria-pressed="${edit.kind==='serie'}">Série</button></div>
    <label class="f">Genres</label><div class="seg" id="fGenres">${GENRES.map(g=>`<button data-gn="${g}" aria-pressed="${edit.genres.includes(g)}"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:${GC[g]}"></i>${g}</button>`).join('')}</div>
    <div class="two"><div><label class="f" for="fYear">Année</label><input type="number" id="fYear" inputmode="numeric" value="${esc(edit.year||'')}"></div>
    <div><label class="f" for="fReco">Recommandé par</label><input type="text" id="fReco" list="recoList" value="${esc(edit.reco)}" autocomplete="off"><datalist id="recoList">${[...new Set([...films.values()].map(f=>f.reco).filter(Boolean))].map(r=>`<option value="${esc(r)}">`).join('')}</datalist></div></div>
