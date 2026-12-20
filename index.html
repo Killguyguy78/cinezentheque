@@ -286,6 +286,9 @@ button.ci{text-align:left;align-items:stretch}
 .vb>i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#d9d2c5}
 .po .vt{display:flex;flex-direction:column;align-items:stretch}
 .po .vt .vb{display:block;width:100%;margin:4px 0 0;height:2px;background:#ffffff33}
+.tiers2 button{box-shadow:inset 0 -3px 0 var(--tc)}
+.tiers2 button b{color:color-mix(in srgb,var(--tc) 55%,#fff)}
+.tiers2 button[aria-pressed=true]{box-shadow:none}
 </style>
 </head>
 <body>
@@ -325,7 +328,7 @@ button.ci{text-align:left;align-items:stretch}
 <script>
 {
 const GENRES=['Action','Animation','Aventure','Biopic','Comédie','Documentaire','Drame','Espionnage','Fantastique','Guerre','Historique','Horreur','Policier','Romance','Science-fiction','Sport','Thriller','Western'];
-const TIERS=[['S','Chef-d\'œuvre','#a0122a'],['A','Excellent','#7e1424'],['B','Bien','#5c1520'],['C','Correct','#40141a'],['D','Bof','#2a1214'],['E','À éviter','#3a3a3a'],['?','À classer','#221a17']];
+const TIERS=[['S','Chef-d\'œuvre','#1d7a43'],['A','Excellent','#4f9a36'],['B','Bien','#a99a2c'],['C','Correct','#c57a26'],['D','Bof','#b2462a'],['E','À éviter','#7a1616'],['?','À classer','#3a3330']];
 const GC={'Action':'#2e9e5a','Romance':'#e2639a','Comédie':'#e6b52e','Drame':'#4a55b5','Thriller':'#c0283a','Policier':'#4f7393','Guerre':'#7d7a3a','Historique':'#b07a3c','Science-fiction':'#22b5d3','Fantastique':'#8a5ad0','Horreur':'#5a0a10','Aventure':'#e0782a','Espionnage':'#9aa3ad','Biopic':'#a88a62','Sport':'#ef6f55','Western':'#9a4a24','Animation':'#4fd0a5','Documentaire':'#b8b2a6'};
 const mix=gs=>{const c=(gs&&gs.length?gs:['Drame']).slice(0,3).map(g=>GC[g]||'#555');return c.length===1?`linear-gradient(165deg,${c[0]},color-mix(in srgb,${c[0]} 35%,#000))`:`linear-gradient(165deg,${c.join(',')})`};
 const FONTS=["var(--beb)","'Cinzel',serif","var(--beb)","'Jost',sans-serif"];
