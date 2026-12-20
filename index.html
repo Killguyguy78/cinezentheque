@@ -270,6 +270,11 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .sr .po>*{display:none!important}
 .sr .sadd{flex:none;height:38px;padding:0 12px;font-size:13px}
 button.ci{text-align:left;align-items:stretch}
+.gt{position:relative;display:block}
+.sb{position:absolute;right:6%;bottom:4%;z-index:2;font:600 10px/1 'Jost',sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:5px 7px;background:#000000c0;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;gap:4px}
+.sb.vu{color:#f3d6db;border-left:2px solid var(--red)}
+.sb.vu b{font:700 13px/1 var(--cin);color:var(--gold);letter-spacing:0;margin-left:2px}
+.sb.av{color:var(--gold);border-left:2px solid var(--gold)}
 </style>
 </head>
 <body>
@@ -357,9 +362,9 @@ const sortBar=()=>`<div class="seg sortbar">${SORTS.map(([k,l])=>`<button data-t
 function renderTous(){
   const list=sortList([...filtered('vu'),...filtered('avoir')]);
   if(!list.length)return '<p class="empty-msg">Aucun film ne correspond à ces filtres.</p>';
-  const lab=f=>f.status==='vu'?`<span class="st vu">Vu${f.tier?' · '+esc(f.tier):''}</span>`:'<span class="st av">À voir</span>';
+  const lab=f=>f.status==='vu'?`<span class="sb vu">✓ Vu${f.tier?` <b>${esc(f.tier)}</b>`:''}</span>`:'<span class="sb av">◎ À voir</span>';
   return `<section class="sec"><h2>Tous tes films</h2><p class="sub">Tes films vus et à voir réunis.</p><div class="grid">`+
-    list.map(f=>`<button data-id="${esc(f.id)}" aria-label="${esc(f.title)}" class="gi">${poster(f)}<div class="gc">${lab(f)}</div></button>`).join('')+'</div></section>';
+    list.map(f=>`<button data-id="${esc(f.id)}" aria-label="${esc(f.title)}" class="gi gt">${poster(f)}${lab(f)}</button>`).join('')+'</div></section>';
 }
 const TGR={'Action':{g:28},'Animation':{g:16},'Aventure':{g:12},'Comédie':{g:35},'Policier':{g:80},'Documentaire':{g:99},'Drame':{g:18},'Fantastique':{g:14},'Historique':{g:36},'Horreur':{g:27},'Romance':{g:10749},'Science-fiction':{g:878},'Thriller':{g:53},'Guerre':{g:10752},'Western':{g:37},'Biopic':{k:'biography'},'Sport':{k:'sports'},'Espionnage':{k:'spy'}};
 const cCache=new Map(), cItems=new Map();
