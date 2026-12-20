@@ -439,6 +439,7 @@ function minOrder(status){return Math.min(0,...[...films.values()].filter(f=>f.s
 
 /* sheet */
 let edit=null;
+function phHead(){const f=edit;return `<div class="ph"><div id="pp">${poster(edit)}</div><div><h3 id="ptitle">${esc(f.title)}</h3><p id="psub">${[edit.year,edit.dir,vt(edit)?'★ '+vt(edit)+' / 10 sur TMDB':''].filter(Boolean).map(esc).join(' · ')}</p>${edit.syn?`<p style="margin-top:8px;color:var(--ink);font-style:italic">${esc(edit.syn)}</p>`:''}</div></div>`}
 function openSheet(f,isNew){
   edit={...f,genres:[...(f.genres||[])]};
   const p=$('#panel');
@@ -447,7 +448,7 @@ function openSheet(f,isNew){
    ${tmdbKey()?'<div class="foot" style="margin-top:10px"><button class="btn" id="aiFill">Chercher sur TMDB</button><span class="ai" id="aiMsg">'+(isNew?'Tape le titre, les propositions apparaissent juste en dessous.':'')+'</span></div><div class="picks" id="picks"></div>':''}`;
   p.innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button>
    ${isNew?'<h3 style="font:600 24px/1.1 var(--cin);margin:0 0 4px">Nouveau film</h3>'+tblock:''}
-   <div class="ph"><div id="pp">${poster(edit)}</div><div><h3 id="ptitle">${isNew?'Nouveau film':esc(edit.title)}</h3><p id="psub">${isNew?'Tape son titre et choisis-le dans les propositions TMDB.':[edit.year,edit.dir,vt(edit)?'★ '+vt(edit)+' / 10 sur TMDB':''].filter(Boolean).map(esc).join(' · ')}</p>${!isNew&&edit.syn?`<p style="margin-top:8px;color:var(--ink);font-style:italic">${esc(edit.syn)}</p>`:''}</div></div>
+   ${isNew?'':phHead()}
    ${isNew?'':'<label class="f">Composition</label><div id="compo">'+compo(edit.genres)+'</div>'+tblock}
    ${isNew?'<label class="f">Composition</label><div id="compo">'+compo(edit.genres)+'</div>':''}
    <label class="f">Statut</label><div class="seg" id="fStatus">${[['avoir','À voir'],['vu','Vu'],['eviter','À éviter']].map(([s,l])=>`<button data-st="${s}" aria-pressed="${edit.status===s}">${l}</button>`).join('')}</div>
@@ -472,7 +473,7 @@ function readForm(){
   const y=parseInt($('#fYear').value,10);edit.year=y>1880&&y<2100?y:null;
   edit.reco=$('#fReco').value.trim();edit.dir=$('#fDir').value.trim();edit.syn=$('#fSyn').value.trim();edit.note=$('#fNote').value.trim();
 }
-function refreshPoster(){readForm();$('#pp').innerHTML=poster(edit)}
+function refreshPoster(){readForm();const pp=$('#pp');if(pp)pp.innerHTML=poster(edit)}
 function showSheet(top){const sh=$('#sheet');sh.classList.toggle('top',!!top);sh.hidden=false;if(!(history.state&&history.state.sheet))history.pushState({sheet:1},'',location.href)}
 function hideSheet(){$('#sheet').hidden=true;$('#sheet').classList.remove('top');edit=null}
 function closeSheet(){hideSheet();if(history.state&&history.state.sheet){skipPop=true;history.back()}}
