@@ -399,8 +399,8 @@ function renderSearch(){
   const raw=$('#q').value.trim(), q=norm(raw);
   const mine=[...films.values()].filter(f=>norm(f.title+' '+(f.dir||'')+' '+(f.reco||'')+' '+(f.note||'')).includes(q)).sort((a,b)=>(b.vote||0)-(a.vote||0));
   const lab=f=>f.status==='vu'?`<span class="st vu">Vu${f.tier?' · '+esc(f.tier):''}</span>`:f.status==='eviter'?'<span class="st">À éviter</span>':'<span class="st av">À voir</span>';
-  return `<section class="sec"><h2>Dans ta liste</h2>${mine.length?'<div class="slist">'+mine.map(f=>`<button class="sr" data-id="${esc(f.id)}"><span class="sp">${poster(f)}</span><span class="sx"><b>${esc(f.title)}</b><small>${[f.year,vt(f)?'★ '+vt(f):''].filter(Boolean).map(esc).join(' · ')}</small>${lab(f)}</span></button>`).join('')+'</div>':'<p class="sub">Aucun de tes films ne correspond à « '+esc(raw)+' ».</p>'}</section>
-  <section class="sec"><h2>Sur TMDB</h2><div class="slist" id="sres">${tmdbKey()?'<p class="sub">Recherche…</p>':'<p class="sub">Ajoute ta clé TMDB dans Réglages pour chercher tous les films.</p>'}</div></section>`;
+  return `${mine.length?'<section class="sec"><h2>Dans ta liste</h2><div class="slist">'+mine.map(f=>`<button class="sr" data-id="${esc(f.id)}"><span class="sp">${poster(f)}</span><span class="sx"><b>${esc(f.title)}</b><small>${[f.year,vt(f)?'★ '+vt(f):''].filter(Boolean).map(esc).join(' · ')}</small>${lab(f)}</span></button>`).join('')+'</div></section>':''}
+  <section class="sec"><h2>Sur TMDB</h2>${mine.length?'':'<p class="sub">Aucun film dans ta liste, voici les films qui peuvent correspondre sur TMDB :</p>'}<div class="slist" id="sres">${tmdbKey()?'<p class="sub">Recherche…</p>':'<p class="sub">Ajoute ta clé TMDB dans Réglages pour chercher tous les films.</p>'}</div></section>`;
 }
 let sSeq=0;
 function fillSearch(){
