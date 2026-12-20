@@ -252,6 +252,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .radd{display:flex;gap:6px;margin-top:8px}.radd input{flex:1;min-width:0}
 .chosen{display:flex;flex-direction:column;gap:3px;margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--gold);background:#0e0b0a}
 .chosen b{font:600 18px/1.2 var(--cin)}.chosen span{font-size:13px;color:var(--dim)}
+.tools[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -433,7 +434,8 @@ function render(){
   const v=$('#view');
   if(sb&&!user){v.innerHTML=`<section class="login"><h2>Bienvenue</h2><p class="sub">Entre ton e-mail : tu reçois un lien de connexion, sans mot de passe. Tes films seront synchronisés sur tous tes appareils.</p><form id="loginForm"><input type="email" id="email" required placeholder="ton@email.fr" autocomplete="email"><button class="btn red" style="width:100%;justify-content:center">Recevoir le lien</button></form><p class="ai" id="loginMsg"></p></section>`;return}
   if(mode!=='init'&&!all.length){v.innerHTML='<p class="empty-msg">Ta Ciné-Zenthèque est vide. Ajoute un premier film avec le bouton « + Ajouter ».</p>';return}
-  if(norm($('#q').value)){v.innerHTML=renderSearch();fillSearch();return}
+  const srch=!!norm($('#q').value);$('.tools').hidden=srch;
+  if(srch){v.innerHTML=renderSearch();fillSearch();return}
   if(view==='avoir')v.innerHTML=renderAvoir();
   else if(view==='vu')v.innerHTML=renderVu();
   else if(view==='tous')v.innerHTML=renderTous();
