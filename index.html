@@ -253,6 +253,10 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .chosen{display:flex;flex-direction:column;gap:3px;margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--gold);background:#0e0b0a}
 .chosen b{font:600 18px/1.2 var(--cin)}.chosen span{font-size:13px;color:var(--dim)}
 .tools[hidden]{display:none}
+@media(max-width:400px){.logo{font-size:19px!important;letter-spacing:.03em!important}}
+.top{gap:8px!important}
+.gear{width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--dim);border:1px solid var(--line)}
+.gear:active,.gear:hover{color:var(--gold);border-color:var(--gold)}
 </style>
 </head>
 <body>
@@ -260,6 +264,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   <div class="wrap">
     <div class="top">
       <h1 class="logo">Ciné<span>·</span>Zenthèque</h1>
+      <button class="gear" id="setBtn" aria-label="Réglages"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <button class="add" id="addBtn">+ Ajouter</button>
     </div>
     <nav role="tablist">
@@ -280,10 +285,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   <div class="status" id="status">Chargement de ta collection…</div>
   <div id="view"></div>
 </main>
-<div class="wrap"><footer>
-  <span id="acct">Tes films sont synchronisés entre tes appareils.</span>
-  <button class="btn" id="setBtn">Réglages</button>
-</footer></div>
+<span id="acct" hidden></span>
 
 <div class="sbar" id="sbar"><div class="wrap"><input id="q" type="search" placeholder="Chercher un film (ta liste + TMDB)…" aria-label="Chercher un film" enterkeyhint="search" autocomplete="off"><button id="qx" aria-label="Effacer la recherche" hidden>×</button></div></div>
 <div class="sheet" id="sheet" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
@@ -734,7 +736,7 @@ function settings(){
   const p=$('#panel');p.dataset.new='';
   const miss=[...films.values()].filter(f=>!f.tmdb&&!f.noTmdb).length;
   p.innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button><h3 style="font:600 26px/1.1 var(--cin);margin:0 0 6px">Réglages</h3>
-   ${user?`<p class="sub">Connecté : ${esc(user.email||'')}<br>Synchro : ${Object.keys(pend()).length} changement(s) en attente d'envoi${flush.err?' · erreur : '+esc(flush.err):''}${pull.err?' · lecture : '+esc(pull.err):''}</p><div class="foot" style="margin-top:0"><button class="btn" id="syncNow">Synchroniser maintenant</button></div>`:''}
+   ${user?`<p class="sub">Synchronisé · ${esc(user.email||'')}<br>Synchro : ${Object.keys(pend()).length} changement(s) en attente d'envoi${flush.err?' · erreur : '+esc(flush.err):''}${pull.err?' · lecture : '+esc(pull.err):''}</p><div class="foot" style="margin-top:0"><button class="btn" id="syncNow">Synchroniser maintenant</button></div>`:''}
    <label class="f" for="tKey">Clé TMDB</label><input type="text" id="tKey" value="${esc(tmdbKey())}" autocomplete="off" placeholder="Clé API v3 ou jeton de lecture">
    <div class="foot"><button class="btn" id="saveKey">Enregistrer la clé</button></div>
    <label class="f">Affiches et fiches TMDB</label><p class="sub" style="margin:0">${miss} titres sans lien TMDB.</p><div class="prog"><i id="bfBar"></i></div><p class="ai" id="bfMsg"></p>
