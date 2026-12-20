@@ -309,6 +309,26 @@ button.ci{text-align:left;align-items:stretch}
 .actions .btn{padding:0 12px!important;letter-spacing:.08em;white-space:nowrap}
 .gear{border-color:#d4a84a55!important}
 [hidden]{display:none!important}
+/* fiche et ajout affinés */
+label.f{margin:20px 0 8px!important;font:500 10.5px/1 'Jost'!important;letter-spacing:.16em;text-transform:uppercase;color:#a89d8c!important}
+.panel input[type=text],.panel input[type=number],.panel textarea{background:#0b0908!important;border:1px solid #2c2522!important;transition:border-color .2s}
+.panel input[type=text]:focus,.panel textarea:focus{outline:none;border-color:#d4a84a99!important}
+.panel textarea{min-height:64px!important}
+.sfield{position:relative}.sfield input{padding-right:48px!important;height:50px;font-size:16px}
+.sfield button{position:absolute;right:0;top:0;width:48px;height:100%;display:flex;align-items:center;justify-content:center;color:var(--gold)}
+.ai{font-size:12.5px!important;color:#8f8577!important;margin-top:6px!important;display:block}
+.picks{flex-direction:column!important;overflow:visible!important;gap:0!important;padding:4px 0 0!important;border:1px solid #2c2522;border-top:0}
+.picks button{max-width:none!important;width:100%;min-height:62px!important;border:0!important;border-top:1px solid #2c2522!important;padding:8px 12px!important;background:#0b0908!important}
+.picks button:hover,.picks button:active{background:#1a1311!important}
+.picks img{width:36px!important}
+.seg2{border-color:#2c2522!important}.seg2 button{height:44px!important;font-size:14px!important;letter-spacing:.04em;border-color:#2c2522!important}
+.envie{border-color:#2c2522!important;padding:2px 8px!important;justify-content:center}
+.envie .star{width:40px!important;height:40px!important;font-size:22px!important}
+.tiers2 button{height:54px!important;border-color:#2c2522!important}
+.rchips button{height:34px!important;font-size:13px!important;padding:0 12px!important;border-color:#2c2522!important}
+.radd input{height:40px!important;min-height:40px!important;font-size:15px!important}
+.radd .btn{height:40px!important;padding:0 12px!important}
+.chosen{border-color:#2c2522!important}
 </style>
 </head>
 <body>
@@ -642,8 +662,8 @@ function openSheet(f,isNew,preview){
   edit={...f,genres:[...(f.genres||[])]};
   const p=$('#panel');
   const tierBtns=TIERS.map(([t,lab,c])=>`<button data-tier="${t}" aria-pressed="${(edit.tier||'?')===t}" title="${lab}" style="--tc:${c}"><b>${t}</b><small>${lab}</small></button>`).join('');
-  const tblock=`<label class="f" for="fTitle">Titre</label><input type="text" id="fTitle" value="${esc(edit.title)}" autocomplete="off" enterkeyhint="search">
-   ${!tmdbKey()&&isNew?'<p class="ai">Ajoute ta clé TMDB dans Réglages pour pouvoir ajouter des films.</p>':''}${tmdbKey()?'<div class="foot" style="margin-top:10px"><button class="btn" id="aiFill">Chercher sur TMDB</button><span class="ai" id="aiMsg">'+(isNew?'Tape le titre, les propositions apparaissent juste en dessous.':'')+'</span></div><div class="picks" id="picks"></div>':''}`;
+  const tblock=`<label class="f" for="fTitle">Titre</label><div class="sfield"><input type="text" id="fTitle" value="${esc(edit.title)}" autocomplete="off" enterkeyhint="search" placeholder="Titre du film ou de la série">${tmdbKey()?'<button id="aiFill" aria-label="Chercher sur TMDB"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>':''}</div>
+   ${!tmdbKey()&&isNew?'<p class="ai">Ajoute ta clé TMDB dans Réglages pour pouvoir ajouter des films.</p>':''}${tmdbKey()?'<div><span class="ai" id="aiMsg">'+(isNew?'Les propositions TMDB apparaissent dès que tu tapes.':'')+'</span></div><div class="picks" id="picks"></div>':''}`;
   p.innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button>
    ${isNew?'<h3 style="font:600 24px/1.1 var(--cin);margin:0 0 4px">Nouveau film</h3>'+tblock:''}
    ${isNew?'':phHead()}
