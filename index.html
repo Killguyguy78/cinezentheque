@@ -198,6 +198,21 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .toast{bottom:calc(84px + env(safe-area-inset-bottom))!important}
 .sheet{z-index:20}
 .add{height:34px!important;padding:0 12px!important;font-size:13px!important;border-left-width:2px!important}
+.tools{display:flex;gap:8px;padding:12px 0 6px}
+.tbtn{flex:1 1 0;min-width:0;height:52px;border:1px solid var(--line);background:linear-gradient(180deg,#141110,#0c0a09);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 12px;gap:2px;text-align:left}
+.tbtn span{font:500 10px/1 'Jost';letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.tbtn b{font:500 14px/1.15 'Jost';color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:flex;align-items:center;gap:6px}
+.tbtn b i{width:8px;height:8px;border-radius:50%;flex:none}
+.tbtn.on{border-color:var(--gold);box-shadow:inset 0 -2px 0 var(--gold)}
+.tbtn.on span{color:var(--gold)}
+.pk{font:600 24px/1.1 var(--cin);margin:0 0 14px;letter-spacing:.04em}
+.pkl{font:500 11px/1 'Jost';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:18px 0 8px}
+.opts{display:grid;gap:6px;margin-bottom:6px}.opts.two{grid-template-columns:1fr 1fr}.opts.three{grid-template-columns:1fr 1fr 1fr}
+.opt{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border:1px solid var(--line);background:#100d0c;text-align:left;font-size:15px}
+.opt span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt i{width:10px;height:10px;border-radius:50%;flex:none}
+.opt em{font-style:normal;color:var(--gold)}
+.opt.on{border-color:var(--gold);background:linear-gradient(90deg,#2a0d12,#100d0c);border-left:3px solid var(--red)}
 </style>
 </head>
 <body>
@@ -211,16 +226,13 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
       <button role="tab" data-v="avoir" aria-selected="true">À voir<b id="cAvoir"></b></button>
       <button role="tab" data-v="vu" aria-selected="false">Vus<b id="cVu"></b></button>
       <button role="tab" data-v="tous" aria-selected="false">Tous<b id="cTous"></b></button>
-      <button role="tab" data-v="conseil" aria-selected="false">Conseils</button>
       <button role="tab" data-v="eviter" aria-selected="false">À éviter<b id="cEviter"></b></button>
+      <button role="tab" data-v="conseil" aria-selected="false">Conseils</button>
     </nav>
-    <div class="filters">
-      <button class="fbtn" id="moreBtn" aria-expanded="false">Plus de filtres<b id="fCount"></b></button>
-    </div>
-    <div class="filters more" id="more" hidden>
-      <select id="genre" aria-label="Genre"><option value="">Tous les genres</option></select>
-      <select id="kind" aria-label="Type"><option value="">Films et séries</option><option value="film">Films</option><option value="serie">Séries</option></select>
-      <select id="reco" aria-label="Recommandé par"><option value="">Toutes les recos</option></select>
+    <div class="tools">
+      <button class="tbtn" id="tFil"><span>Filtres</span><b id="tFilV">Aucun</b></button>
+      <button class="tbtn" id="tSort"><span>Tri</span><b id="tSortV"></b></button>
+      <button class="tbtn" id="tGen"><span>Genre</span><b id="tGenV">Tous</b></button>
     </div>
   </div>
 </header>
@@ -256,7 +268,7 @@ let films=new Map(), sb=null, user=null, mode='init';
 const tmdbKey=()=>{try{return localStorage.getItem('cz.tmdb')||CFG.tmdbKey||''}catch(e){return CFG.tmdbKey||''}};
 const VIEWS=['avoir','vu','tous','conseil','eviter'];
 let view=location.hash.slice(1)||'avoir'; if(!VIEWS.includes(view))view='avoir';
-let fGenre='', undo=null;
+let fGenre='', fKind='', fReco='', undo=null;
 
 function poster(f,cls=''){
   const h=hash(f.title||'');
@@ -291,7 +303,7 @@ function renderTous(){
   const list=sortList([...filtered('vu'),...filtered('avoir')]);
   if(!list.length)return '<p class="empty-msg">Aucun film ne correspond à ces filtres.</p>';
   const lab=f=>f.status==='vu'?`<span class="st vu">Vu${f.tier?' · '+esc(f.tier):''}</span>`:'<span class="st av">À voir</span>';
-  return `<section class="sec"><h2>Tous tes films</h2><p class="sub">Tes films vus et à voir réunis.</p>${sortBar()}<div class="grid">`+
+  return `<section class="sec"><h2>Tous tes films</h2><p class="sub">Tes films vus et à voir réunis.</p><div class="grid">`+
     list.map(f=>`<button data-id="${esc(f.id)}" aria-label="${esc(f.title)}" class="gi">${poster(f)}<div class="gc">${lab(f)}</div></button>`).join('')+'</div></section>';
 }
 const TGR={'Action':{g:28},'Animation':{g:16},'Aventure':{g:12},'Comédie':{g:35},'Policier':{g:80},'Documentaire':{g:99},'Drame':{g:18},'Fantastique':{g:14},'Historique':{g:36},'Horreur':{g:27},'Romance':{g:10749},'Science-fiction':{g:878},'Thriller':{g:53},'Guerre':{g:10752},'Western':{g:37},'Biopic':{k:'biography'},'Sport':{k:'sports'},'Espionnage':{k:'spy'}};
@@ -304,7 +316,7 @@ function topGenres(){
 function renderConseil(){
   if(!tmdbKey())return '<p class="empty-msg">Ajoute ta clé TMDB dans Réglages pour avoir des conseils.</p>';
   const gs=fGenre?[fGenre]:topGenres();
-  return `<section class="sec"><h2>Conseils${fGenre?' · '+esc(fGenre):''}</h2><p class="sub">${fGenre?'Les films les mieux notés de ce genre que tu n\'as pas encore dans tes listes.':'Les mieux notés dans tes genres préférés. Touche un genre en haut pour en voir un autre.'}</p><p><button class="link" id="suggBtn">Suggestions d'après tes films classés S et A</button></p></section>`+
+  return `<section class="sec"><h2>Conseils${fGenre?' · '+esc(fGenre):''}</h2><p class="sub">${fGenre?'Les films les mieux notés de ce genre que tu n\'as pas encore dans tes listes.':'Les mieux notés dans tes genres préférés.'}</p></section>`+
     gs.map(g=>`<section class="sec"><h2 style="display:flex;align-items:center;gap:10px"><i style="width:12px;height:12px;border-radius:50%;background:${GC[g]||'#555'}"></i>${esc(g)}</h2><div class="top10" data-cg="${esc(g)}"><p class="sub">Chargement…</p></div></section>`).join('');
 }
 async function cFetch(g){
@@ -361,7 +373,7 @@ async function caddFilm(k,t){
 function marks(i){if(i<0)return '<span class="marks tiede" title="Envie tiède">~ tiède</span>';if(!i)return '';return `<span class="marks" title="Envie ${i}/5">${'✦'.repeat(i)}</span>`}
 
 function filtered(status){
-  const q='', k=$('#kind').value, r=$('#reco').value;
+  const q='', k=fKind, r=fReco;
   return [...films.values()].filter(f=>f.status===status&&(!k||f.kind===k)&&(!r||(r==='—'?!f.reco:f.reco===r))&&(!fGenre||(f.genres||[]).includes(fGenre))&&(!q||norm(f.title+' '+(f.dir||'')+' '+(f.reco||'')+' '+(f.note||'')).includes(q)))
     .sort((a,b)=>(a.order-b.order)||(a.added-b.added));
 }
@@ -373,13 +385,12 @@ function render(){
   $('#cEviter').textContent=all.filter(f=>f.status==='eviter').length;
   $('#cTous').textContent=all.filter(f=>f.status!=='eviter').length;
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
-  // reco select
-  const recos=[...new Set(all.map(f=>f.reco).filter(Boolean))].sort();
-  const rs=$('#reco'), cur=rs.value;
-  rs.innerHTML='<option value="">Toutes les recos</option>'+recos.map(r=>`<option value="${esc(r)}">Reco de ${esc(r)}</option>`).join('')+'<option value="—">Sans reco</option>';
-  rs.value=recos.includes(cur)||cur==='—'?cur:'';
-  const nf=(rs.value?1:0)+($('#kind').value?1:0)+(fGenre?1:0);$('#fCount').textContent=nf?nf:'';
-  const gsel=$('#genre');if(gsel.options.length<2)gsel.innerHTML='<option value="">Tous les genres</option>'+GENRES.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');gsel.value=fGenre;
+  const recos=[...new Set(all.map(f=>f.reco).filter(Boolean))];if(fReco&&fReco!=='—'&&!recos.includes(fReco))fReco='';
+  const nf=(fKind?1:0)+(fReco?1:0);
+  $('#tFilV').textContent=nf?(nf>1?nf+' actifs':fKind?(fKind==='serie'?'Séries':'Films'):fReco==='—'?'Sans reco':fReco):'Aucun';
+  $('#tSortV').textContent=(SORTS.find(x=>x[0]===sortBy)||SORTS[0])[1];
+  $('#tGenV').innerHTML=fGenre?`<i style="background:${GC[fGenre]||'#555'}"></i>${esc(fGenre)}`:'Tous';
+  $('#tFil').classList.toggle('on',!!nf);$('#tGen').classList.toggle('on',!!fGenre);
   const v=$('#view');
   if(sb&&!user){v.innerHTML=`<section class="login"><h2>Bienvenue</h2><p class="sub">Entre ton e-mail : tu reçois un lien de connexion, sans mot de passe. Tes films seront synchronisés sur tous tes appareils.</p><form id="loginForm"><input type="email" id="email" required placeholder="ton@email.fr" autocomplete="email"><button class="btn red" style="width:100%;justify-content:center">Recevoir le lien</button></form><p class="ai" id="loginMsg"></p></section>`;return}
   if(mode!=='init'&&!all.length){v.innerHTML='<p class="empty-msg">Ta Ciné-Zenthèque est vide. Ajoute un premier film avec le bouton « + Ajouter ».</p>';return}
@@ -395,7 +406,7 @@ function renderAvoir(){
   const list=filtered('avoir');
   if(!list.length)return '<p class="empty-msg">Aucun film à voir ne correspond à ces filtres.</p>';
   const rest=sortList(list), man=sortBy==='perso';
-  return `<section class="sec"><h2>Ta liste à voir${fGenre?' · '+esc(fGenre):''}</h2><p class="sub">${man?'Monte ou descends un film avec les flèches. ':''}✦ = ton envie.</p>${sortBar()}<ol class="list${man?'':' nomv'}">`+
+  return `<section class="sec"><h2>Ta liste à voir${fGenre?' · '+esc(fGenre):''}</h2><p class="sub">${man?'Monte ou descends un film avec les flèches.':''}</p><ol class="list${man?'':' nomv'}">`+
     rest.map((f,i)=>`<li class="row"><span class="n">${i+1}</span><button data-id="${esc(f.id)}" aria-label="Ouvrir ${esc(f.title)}">${poster(f)}</button>
      <button data-id="${esc(f.id)}" style="text-align:left"><div class="t">${esc(f.title)}</div><div class="m">${[f.year,(f.genres||[]).slice(0,2).join(', ')].filter(Boolean).map(esc).join(' · ')}${vt(f)?` · <span class="rec">★ ${vt(f)}</span>`:''}${f.reco?` · <span class="rec">reco ${esc(f.reco)}</span>`:''} ${marks(f.interest)}</div>${f.syn?`<div class="syn">${esc(f.syn)}</div>`:''}</button>
      <span class="mv"><button data-up="${esc(f.id)}" aria-label="Monter" ${i?'':'disabled'}>▲</button><button data-down="${esc(f.id)}" aria-label="Descendre" ${i<rest.length-1?'':'disabled'}>▼</button></span></li>`).join('')+'</ol></section>';
@@ -403,7 +414,7 @@ function renderAvoir(){
 function renderVu(){
   const list=filtered('vu');
   if(!list.length)return '<p class="empty-msg">Aucun film vu ne correspond à ces filtres.</p>';
-  return '<section class="sec"><h2>Ton classement</h2><p class="sub">Touche une affiche pour la ranger dans un rang ou la déplacer dans son rang.</p>'+sortBar()+
+  return '<section class="sec"><h2>Ton classement</h2><p class="sub">Touche une affiche pour la ranger dans un rang ou la déplacer dans son rang.</p>'+
    TIERS.map(([t,lab,col])=>{const fs=sortList(list.filter(f=>(f.tier||'?')===t));
     if(t==='?'&&!fs.length)return '';
     return `<div class="tier ${fs.length?'':'empty'}" style="--tc:${col}"><div class="tl">${t==='?'?'?':t}<small>${lab}</small></div><div class="tg">`+
@@ -528,7 +539,19 @@ function readForm(){
 }
 function refreshPoster(){readForm();const pp=$('#pp');if(pp)pp.innerHTML=poster(edit)}
 function showSheet(top){const sh=$('#sheet');sh.classList.toggle('top',!!top);sh.hidden=false;if(!(history.state&&history.state.sheet))history.pushState({sheet:1},'',location.href)}
-function hideSheet(){$('#sheet').hidden=true;$('#sheet').classList.remove('top');edit=null}
+function opt(attr,val,label,on,dot){return `<button class="opt${on?' on':''}" ${attr}="${esc(val)}">${dot?`<i style="background:${dot}"></i>`:''}<span>${esc(label)}</span>${on?'<em>✓</em>':''}</button>`}
+function openPicker(kind){
+  const p=$('#panel');let h='';
+  if(kind==='sort')h='<h3 class="pk">Trier par</h3><div class="opts">'+SORTS.map(([k,l])=>opt('data-osort',k,l,sortBy===k)).join('')+'</div>';
+  else if(kind==='gen')h='<h3 class="pk">Genre</h3><div class="opts">'+opt('data-ogen','','Tous les genres',!fGenre)+'</div><div class="opts two">'+GENRES.map(g=>opt('data-ogen',g,g,fGenre===g,GC[g])).join('')+'</div>';
+  else{const recos=[...new Set([...films.values()].map(f=>f.reco).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+    h='<h3 class="pk">Filtres</h3><p class="pkl">Type</p><div class="opts three">'+[['','Tout'],['film','Films'],['serie','Séries']].map(([k,l])=>opt('data-okind',k,l,fKind===k)).join('')+
+      '</div><p class="pkl">Recommandé par</p><div class="opts two">'+opt('data-oreco','','Tout le monde',!fReco)+recos.map(r=>opt('data-oreco',r,r,fReco===r)).join('')+opt('data-oreco','—','Sans reco',fReco==='—')+'</div>'+
+      '<div class="foot actions"><button class="btn" id="fReset">Réinitialiser</button><span class="sp"></span><button class="btn red" id="close2">Voir les films</button></div>'}
+  p.innerHTML='<button class="x" id="close" aria-label="Fermer">×</button>'+h;p.dataset.new='';p.dataset.pk=kind;
+  showSheet(false);
+}
+function hideSheet(){$('#sheet').hidden=true;$('#panel').dataset.pk='';$('#sheet').classList.remove('top');edit=null}
 function closeSheet(){hideSheet();if(history.state&&history.state.sheet){skipPop=true;history.back()}}
 function commit(){
   readForm();
@@ -680,7 +703,15 @@ document.addEventListener('click',e=>{
   if(d.down){move(d.down,1);return}
   if(d.seen){const f=films.get(d.seen);const prev={...f};save({...f,status:'vu',tier:null,order:maxOrder('vu')+10,seenAt:Date.now()});toast(`« ${f.title} » rangé dans tes films vus, à classer`,()=>save(prev));return}
   if(t.id==='addBtn'){openSheet({id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'',year:null,genres:[],kind:'film',status:view==='vu'?'vu':view==='eviter'?'eviter':'avoir',tier:null,interest:0,reco:'',note:'',order:0,added:Date.now()},true);return}
-  if(t.id==='moreBtn'){const m=$('#more');m.hidden=!m.hidden;t.setAttribute('aria-expanded',!m.hidden);return}
+  if(t.id==='tFil'){openPicker('fil');return}
+  if(t.id==='tSort'){openPicker('sort');return}
+  if(t.id==='tGen'){openPicker('gen');return}
+  if(d.osort!==undefined){sortBy=d.osort;try{localStorage.setItem('cz.sort',sortBy)}catch(e){}closeSheet();render();return}
+  if(d.ogen!==undefined){fGenre=d.ogen;closeSheet();render();scrollTo(0,0);return}
+  if(d.okind!==undefined){fKind=d.okind;render();openPicker('fil');return}
+  if(d.oreco!==undefined){fReco=d.oreco;render();openPicker('fil');return}
+  if(t.id==='fReset'){fKind='';fReco='';render();openPicker('fil');return}
+  if(t.id==='close2'){closeSheet();scrollTo(0,0);return}
   if(t.id==='suggBtn'){suggestions();return}
   if(t.id==='backupBtn'){backup();return}
   if(t.id==='setBtn'){settings();return}
@@ -719,7 +750,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='q')e.
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 document.addEventListener('input',e=>{if(e.target.id==='q'){$('#qx').hidden=!e.target.value;render()}if(e.target.id==='fTitle'||e.target.id==='fYear')refreshPoster();if(e.target.id==='fTitle'&&$('#panel').dataset.new==='1'&&tmdbKey()){clearTimeout(aiFill.t);aiFill.t=setTimeout(()=>aiFill(true),450)}});
 function importArr(a){let n=0;a.forEach(f=>{if(f&&f.id&&f.title&&['vu','avoir','eviter'].includes(f.status)){films.set(f.id,f);const o=pend();o[f.id]=f;setPend(o);n++}});cacheSave();render();dedupe();flush();return n}
-document.addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.files[0]){e.target.files[0].text().then(t=>{const a=JSON.parse(t);if(!Array.isArray(a))throw 0;const n=importArr(a);closeSheet();toast(n+' titres importés')}).catch(()=>{$('#bkMsg').textContent='Ce fichier n\'est pas une sauvegarde valide.'});return}if(e.target.id==='genre'){fGenre=e.target.value;render();return}if(e.target.id==='kind'||e.target.id==='reco')render()});
+document.addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.files[0]){e.target.files[0].text().then(t=>{const a=JSON.parse(t);if(!Array.isArray(a))throw 0;const n=importArr(a);closeSheet();toast(n+' titres importés')}).catch(()=>{$('#bkMsg').textContent='Ce fichier n\'est pas une sauvegarde valide.'});return}});
 let skipPop=false;
 addEventListener('popstate',()=>{if(skipPop){skipPop=false;return}if(!$('#sheet').hidden)hideSheet();const h=location.hash.slice(1)||'avoir';if(VIEWS.includes(h)&&h!==view){view=h;render();scrollTo(0,0)}});
 
