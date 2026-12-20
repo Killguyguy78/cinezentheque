@@ -275,6 +275,7 @@ button.ci{text-align:left;align-items:stretch}
 .sb.vu{color:#f3d6db;border-left:2px solid var(--red)}
 .sb.vu b{font:700 13px/1 var(--cin);color:var(--gold);letter-spacing:0;margin-left:2px}
 .sb.av{color:var(--gold);border-left:2px solid var(--gold)}
+.vd{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;vertical-align:middle;box-shadow:0 0 0 1px #0008}
 </style>
 </head>
 <body>
@@ -350,7 +351,9 @@ function compo(gs){
     gs.map((g,i)=>`<button data-gup="${esc(g)}" ${i?'':'disabled'} title="${i?'Rendre plus important':'Genre principal'}" style="--gc:${GC[g]||'#555'};--op:${OP[i]??.3}"><i></i>${esc(g)}<small>${i?ws[i]+' %':'principal · '+ws[i]+' %'}</small>${i?'<em>▲</em>':''}</button>`).join('')+'</div>';
 }
 const vt=f=>typeof f.vote==='number'&&f.vote>0?f.vote.toFixed(1).replace('.',','):'';
-const vtag=f=>vt(f)?`<span class="vt" title="Note TMDB">★ ${vt(f)}</span>`:'';
+const VLV=[[100,'#d23a3a','très peu de votes'],[1000,'#e8892c','peu de votes'],[5000,'#e3c43a','pas mal de votes'],[Infinity,'#3fae5a','beaucoup de votes']];
+const vdot=f=>{const n=+f.votes;if(!(n>0))return '';const l=VLV.find(x=>n<x[0]);return `<i class="vd" style="background:${l[1]}" title="${n.toLocaleString('fr-FR')} votes : ${l[2]}"></i>`};
+const vtag=f=>vt(f)?`<span class="vt" title="Note TMDB">★ ${vt(f)}${vdot(f)}</span>`:'';
 let sortBy=(()=>{try{return localStorage.getItem('cz.sort')||'vote'}catch(e){return 'vote'}})();
 const SORTS=[['vote','Note TMDB'],['perso','Mon ordre'],['titre','Titre'],['annee','Année']];
 function sortList(list){
@@ -396,7 +399,7 @@ async function fillConseil(){
       const items=(await cFetch(g)).filter(x=>!haveT.has('movie:'+x.id)&&!haveN.has(norm(x.title))&&!haveN.has(norm(x.original_title))).slice(0,15);
       if(!box.isConnected)return;
       if(!items.length){box.innerHTML='<p class="sub">Tu as déjà tous les grands classiques de ce genre !</p>';continue}
-      box.innerHTML=items.map(x=>{const k='movie:'+x.id;cItems.set(k,x);const fo={title:x.title,year:yr(x),genres:mapG(x.genre_ids),poster:okPath(x.poster_path)?x.poster_path:'',vote:Math.round((x.vote_average||0)*10)/10};
+      box.innerHTML=items.map(x=>{const k='movie:'+x.id;cItems.set(k,x);const fo={title:x.title,year:yr(x),genres:mapG(x.genre_ids),poster:okPath(x.poster_path)?x.poster_path:'',vote:Math.round((x.vote_average||0)*10)/10,votes:x.vote_count||0};
         return `<button class="ci" data-tm="${k}" data-reco="">${poster(fo)}<b>${esc(x.title)}</b><span>${esc(fo.year||'')}</span>${x.overview?`<p>${esc(x.overview)}</p>`:''}</button>`}).join('');
     }catch(e){if(box.isConnected)box.innerHTML='<p class="sub">TMDB injoignable pour le moment.</p>'}
   }
@@ -420,8 +423,8 @@ function fillSearch(){
       const all=[...films.values()], haveT=new Set(all.filter(f=>f.tmdb).map(f=>f.tmdb.type+':'+f.tmdb.id));
       const items=(r.results||[]).filter(x=>(x.media_type==='movie'||x.media_type==='tv')&&!haveT.has(x.media_type+':'+x.id)).slice(0,20);
       if(!items.length){box.innerHTML='<p class="sub">Rien de nouveau sur TMDB pour cette recherche.</p>';return}
-      box.innerHTML=items.map(x=>{const k=x.media_type+':'+x.id;cItems.set(k,x);const fo={title:x.title||x.name,year:yr(x),genres:mapG(x.genre_ids||[]),poster:okPath(x.poster_path)?x.poster_path:'',vote:Math.round((x.vote_average||0)*10)/10,kind:x.media_type==='tv'?'serie':'film'};
-        return `<button class="sr" data-tm="${k}" data-reco=""><span class="sp">${poster(fo)}</span><span class="sx"><b>${esc(fo.title)}</b><small>${[fo.year,x.media_type==='tv'?'série':'',fo.vote?'★ '+String(fo.vote).replace('.',','):''].filter(Boolean).map(esc).join(' · ')}</small>${x.overview?`<em>${esc(x.overview)}</em>`:''}</span></button>`}).join('');
+      box.innerHTML=items.map(x=>{const k=x.media_type+':'+x.id;cItems.set(k,x);const fo={title:x.title||x.name,year:yr(x),genres:mapG(x.genre_ids||[]),poster:okPath(x.poster_path)?x.poster_path:'',vote:Math.round((x.vote_average||0)*10)/10,votes:x.vote_count||0,kind:x.media_type==='tv'?'serie':'film'};
+        return `<button class="sr" data-tm="${k}" data-reco=""><span class="sp">${poster(fo)}</span><span class="sx"><b>${esc(fo.title)}</b><small>${[fo.year,x.media_type==='tv'?'série':'',fo.vote?'★ '+String(fo.vote).replace('.',','):''].filter(Boolean).map(esc).join(' · ')}${vdot(fo)}</small>${x.overview?`<em>${esc(x.overview)}</em>`:''}</span></button>`}).join('');
     }catch(e){if(my===sSeq&&$('#sres'))$('#sres').innerHTML='<p class="sub">TMDB injoignable pour le moment.</p>'}
   },350);
 }
@@ -478,7 +481,7 @@ function renderAvoir(){
   const rest=sortList(list), man=sortBy==='perso';
   return `<section class="sec"><h2>Ta liste à voir${fGenre?' · '+esc(fGenre):''}</h2><p class="sub">${man?'Monte ou descends un film avec les flèches.':''}</p><ol class="list${man?'':' nomv'}">`+
     rest.map((f,i)=>`<li class="row"><span class="n">${i+1}</span><button data-id="${esc(f.id)}" aria-label="Ouvrir ${esc(f.title)}">${poster(f)}</button>
-     <button data-id="${esc(f.id)}" style="text-align:left"><div class="t">${esc(f.title)}</div><div class="m">${[f.year,(f.genres||[]).slice(0,2).join(', ')].filter(Boolean).map(esc).join(' · ')}${vt(f)?` · <span class="rec">★ ${vt(f)}</span>`:''}${f.reco?` · <span class="rec">reco ${esc(f.reco)}</span>`:''} ${marks(f.interest)}</div>${f.syn?`<div class="syn">${esc(f.syn)}</div>`:''}</button>
+     <button data-id="${esc(f.id)}" style="text-align:left"><div class="t">${esc(f.title)}</div><div class="m">${[f.year,(f.genres||[]).slice(0,2).join(', ')].filter(Boolean).map(esc).join(' · ')}${vt(f)?` · <span class="rec">★ ${vt(f)}${vdot(f)}</span>`:''}${f.reco?` · <span class="rec">reco ${esc(f.reco)}</span>`:''} ${marks(f.interest)}</div>${f.syn?`<div class="syn">${esc(f.syn)}</div>`:''}</button>
      <span class="mv"><button data-up="${esc(f.id)}" aria-label="Monter" ${i?'':'disabled'}>▲</button><button data-down="${esc(f.id)}" aria-label="Descendre" ${i<rest.length-1?'':'disabled'}>▼</button></span></li>`).join('')+'</ol></section>';
 }
 function renderVu(){
@@ -579,7 +582,7 @@ function minOrder(status){return Math.min(0,...[...films.values()].filter(f=>f.s
 let edit=null;
 function phHead(){const f=edit;
   const info=[['Réalisation',f.dir],['Avec',(f.cast||[]).join(', ')||(f.tmdb&&tmdbKey()&&!f.cast?'…':'')],['Année',f.year],['Genres',(f.genres||[]).join(', ')]].filter(x=>x[1]);
-  return `<div class="ph"><div id="pp">${poster(edit)}</div><div><h3 id="ptitle">${esc(f.title)}</h3><p id="psub">${[f.kind==='serie'?'Série':'',vt(f)?'★ '+vt(f)+' / 10 sur TMDB':''].filter(Boolean).map(esc).join(' · ')}</p></div></div>
+  return `<div class="ph"><div id="pp">${poster(edit)}</div><div><h3 id="ptitle">${esc(f.title)}</h3><p id="psub">${[f.kind==='serie'?'Série':'',vt(f)?'★ '+vt(f)+' / 10 sur TMDB':''].filter(Boolean).map(esc).join(' · ')}${vdot(f)}${+f.votes>0?`<br><small>${(+f.votes).toLocaleString('fr-FR')} votes</small>`:''}</p></div></div>
   <dl class="info" id="pinfo">${info.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
   ${f.syn?`<p class="lbl">Description</p><p class="psyn" title="Toucher pour lire toute la description">${esc(f.syn)}</p>`:''}`}
 async function loadCast(id){
