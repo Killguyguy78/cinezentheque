@@ -374,6 +374,10 @@ body.bg-metal header,body.bg-velours header{background:linear-gradient(#070606f2
 .bgpick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .actions.confirm .cq{font-size:14px;color:#f0c9cf;white-space:nowrap}
 .actions.confirm .btn.red{min-width:0!important}
+.owned{color:var(--gold);font-style:normal;font-size:12px;letter-spacing:.04em}
+.ai .owned{font-size:13px}
+.chosen.own{border-left-color:var(--gold)!important;background:#1a1510!important}
+#panel.ownedp label.f:not([for=fTitle]),#panel.ownedp #fStatus,#panel.ownedp #tierBox,#panel.ownedp #intBox,#panel.ownedp #recoBox,#panel.ownedp #fNote{display:none!important}
 </style>
 </head>
 <body>
@@ -704,7 +708,7 @@ function recoChips(){const cur=recoOf({reco:$('#fReco')?$('#fReco').value:edit.r
 function setRecos(list){$('#fReco').value=list.join(', ');$('#rChips').innerHTML=recoChips()}
 function addReco(){const i=$('#recoNew');const n=i.value.trim().replace(/,/g,' ');if(!n)return;const cur=recoOf({reco:$('#fReco').value});
   const ex=allRecos().find(x=>norm(x)===norm(n))||n;if(!cur.includes(ex))cur.push(ex);i.value='';setRecos(cur)}
-function openSheet(f,isNew,preview){
+function openSheet(f,isNew,preview){$('#panel').classList.remove('ownedp');
   edit={...f,genres:[...(f.genres||[])]};
   const p=$('#panel');
   const tierBtns=TIERS.map(([t,lab,c])=>`<button data-tier="${t}" aria-pressed="${(edit.tier||'?')===t}" title="${lab}" style="--tc:${c}"><b>${t}</b><small>${lab}</small></button>`).join('');
@@ -753,7 +757,7 @@ function openPicker(kind){
   p.innerHTML='<button class="x" id="close" aria-label="Fermer">×</button>'+h;p.dataset.new='';p.dataset.pk=kind;
   showSheet(false);
 }
-function hideSheet(){$('#sheet').hidden=true;$('#panel').dataset.pk='';$('#sheet').classList.remove('top');edit=null}
+function hideSheet(){$('#sheet').hidden=true;$('#panel').classList.remove('ownedp');$('#panel').dataset.pk='';$('#sheet').classList.remove('top');edit=null}
 function closeSheet(){hideSheet();if(history.state&&history.state.sheet){skipPop=true;history.back()}}
 function commit(){
   readForm();
@@ -800,7 +804,7 @@ async function aiFill(auto){
     if(!list.length){m.textContent='Rien trouvé sur TMDB, vérifie l\'orthographe ou remplis à la main.';box.innerHTML='';return}
     m.textContent='Choisis le bon :';
     requestAnimationFrame(()=>{const p=$('#panel');if(p)p.scrollTop=0;$('#sheet').scrollTop=0});
-    box.innerHTML=list.map((x,i)=>`<button data-pick="${i}">${okPath(x.poster_path)?`<img alt="" src="https://image.tmdb.org/t/p/w92${x.poster_path}">`:'<img alt="">'}<span class="pc"><b>${esc(x.title||x.name)}</b><span>${[yr(x),x.media_type==='tv'?'série':'film'].filter(Boolean).map(esc).join(' · ')}</span></span></button>`).join('');
+    box.innerHTML=list.map((x,i)=>`<button data-pick="${i}">${okPath(x.poster_path)?`<img alt="" src="https://image.tmdb.org/t/p/w92${x.poster_path}">`:'<img alt="">'}<span class="pc"><b>${esc(x.title||x.name)}</b>${[...films.values()].some(f=>f.tmdb&&f.tmdb.type===x.media_type&&String(f.tmdb.id)===String(x.id))?'<em class="owned">Déjà dans ta liste</em>':''}<span>${[yr(x),x.media_type==='tv'?'série':'film'].filter(Boolean).map(esc).join(' · ')}</span></span></button>`).join('');
   }catch(e){m.textContent=String(e.message).includes('401')?'Clé TMDB refusée : vérifie-la dans les Réglages.':'TMDB injoignable pour le moment.'}
 }
 async function details(type,id){
@@ -810,6 +814,9 @@ async function details(type,id){
   const cast=((d.credits&&d.credits.cast)||[]).slice(0,5).map(c=>c.name);
   return {cast,title:d.title||d.name,year:yr(d),kind:type==='tv'?'serie':'film',genres:mapG((d.genres||[]).map(g=>g.id)),director:dir,synopsis:syn,poster:okPath(d.poster_path)?d.poster_path:'',tmdb:{type,id:d.id},vote:Math.round((d.vote_average||0)*10)/10,votes:d.vote_count||0};
 }
+function checkOwned(){const ok=$('#ok');if(!ok||$('#panel').dataset.new!=='1')return;const d=edit&&edit.tmdb?findDup(edit):null;const c=$('#chosen');
+  if(d){ok.textContent='Consulter';ok.dataset.goto=d.id;const m=$('#aiMsg');if(m)m.innerHTML=`<span class="owned">Déjà ${esc(ST_LAB[d.status]||'dans ta liste')}${d.status==='vu'&&d.tier?' (rang '+esc(d.tier)+')':''}.</span> Touche « Consulter » pour ouvrir sa fiche.`;if(c)c.classList.add('own');$('#panel').classList.add('ownedp')}
+  else{ok.textContent='Ajouter';delete ok.dataset.goto;if(c)c.classList.remove('own');$('#panel').classList.remove('ownedp')}}
 function applyPick(r){
   if(r.title)$('#fTitle').value=String(r.title);
   $('#fYear').value=r.year?(parseInt(r.year,10)||''):'';
@@ -979,8 +986,8 @@ document.addEventListener('click',e=>{
   if(t.id==='tUp'||t.id==='tDown'){const id=edit.id;closeSheet();move(id,t.id==='tUp'?-1:1);toast('Déplacé dans son rang');return}
   if(t.id==='toTop'){const id=edit.id;const f=films.get(id);closeSheet();save({...f,order:minOrder('avoir')-10});toast(`« ${f.title} » est maintenant en tête`);return}
   if(t.id==='aiFill'){aiFill(false);return}
-  if(d.pick!==undefined){const x=picks[+d.pick];if(x){$('#aiMsg').textContent='Chargement de la fiche…';details(x.media_type,x.id).then(r=>{if(!edit)return;applyPick(r);$('#picks').innerHTML='';$('#aiMsg').textContent='Film trouvé. Règle ce qui dépend de toi et ajoute-le.'}).catch(()=>$('#aiMsg').textContent='Impossible de charger la fiche.')}return}
-  if(t.id==='ok'){commit();return}
+  if(d.pick!==undefined){const x=picks[+d.pick];if(x){$('#aiMsg').textContent='Chargement de la fiche…';details(x.media_type,x.id).then(r=>{if(!edit)return;applyPick(r);$('#picks').innerHTML='';$('#aiMsg').textContent='Film trouvé. Règle ce qui dépend de toi et ajoute-le.';checkOwned()}).catch(()=>$('#aiMsg').textContent='Impossible de charger la fiche.')}return}
+  if(t.id==='ok'){if(t.dataset.goto){const g=films.get(t.dataset.goto);if(g)openSheet(g,false);return}commit();return}
   if(t.id==='del'){const bar=t.closest('.actions');bar.dataset.prev=bar.innerHTML;bar.classList.add('confirm');bar.innerHTML='<span class="cq">Supprimer ce film ?</span><span class="sp"></span><button class="btn" id="delNo">Non</button><button class="btn red" id="delYes">Supprimer</button>';return}
   if(t.id==='delNo'){const bar=t.closest('.actions');bar.innerHTML=bar.dataset.prev;bar.classList.remove('confirm');return}
   if(t.id==='delYes'){const f=films.get(edit.id);closeSheet();remove(f.id);toast(`« ${f.title} » supprimé`,()=>save(f));return}
@@ -994,7 +1001,7 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()})
 $('#qx').addEventListener('click',()=>{$('#q').value='';$('#qx').hidden=true;render();$('#q').blur()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='q')e.target.blur();if(e.key==='Enter'&&e.target.id==='recoNew'){e.preventDefault();addReco()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
-document.addEventListener('input',e=>{if(e.target.id==='fTitle'&&edit&&$('#panel').dataset.new==='1'&&edit.tmdb){const c=$('#chosen');if(!c||e.target.value.trim()!==c.dataset.title){delete edit.tmdb;delete edit.cast;if(c)c.hidden=true}}if(e.target.id==='q'){$('#qx').hidden=!e.target.value;render()}if(e.target.id==='fTitle'||e.target.id==='fYear')refreshPoster();if(e.target.id==='fTitle'&&$('#panel').dataset.new==='1'&&tmdbKey()){clearTimeout(aiFill.t);aiFill.t=setTimeout(()=>aiFill(true),450)}});
+document.addEventListener('input',e=>{if(e.target.id==='fTitle'&&edit&&$('#panel').dataset.new==='1'&&edit.tmdb){const c=$('#chosen');if(!c||e.target.value.trim()!==c.dataset.title){delete edit.tmdb;delete edit.cast;if(c)c.hidden=true;checkOwned()}}if(e.target.id==='q'){$('#qx').hidden=!e.target.value;render()}if(e.target.id==='fTitle'||e.target.id==='fYear')refreshPoster();if(e.target.id==='fTitle'&&$('#panel').dataset.new==='1'&&tmdbKey()){clearTimeout(aiFill.t);aiFill.t=setTimeout(()=>aiFill(true),450)}});
 function importArr(a){let n=0;a.forEach(f=>{if(f&&f.id&&f.title&&['vu','avoir','eviter'].includes(f.status)){films.set(f.id,f);const o=pend();o[f.id]=f;setPend(o);n++}});cacheSave();render();dedupe();flush();return n}
 document.addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.files[0]){e.target.files[0].text().then(t=>{const a=JSON.parse(t);if(!Array.isArray(a))throw 0;const n=importArr(a);closeSheet();toast(n+' titres importés')}).catch(()=>{$('#bkMsg').textContent='Ce fichier n\'est pas une sauvegarde valide.'});return}});
 let skipPop=false;
