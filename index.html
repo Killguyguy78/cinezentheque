@@ -382,6 +382,7 @@ body.bg-metal header,body.bg-velours header{background:linear-gradient(#070606f2
 .nol li{padding:8px 12px;border-bottom:1px solid #2c2522;font-size:14px}
 .nol small{color:var(--dim)}
 .nol .link{min-height:0;text-align:left;color:var(--ink)}
+.actions #fermer{display:none}.actions.clean #fermer{display:inline-flex}.actions.clean #cancel,.actions.clean #ok{display:none}
 </style>
 </head>
 <body>
@@ -735,7 +736,7 @@ function openSheet(f,isNew,preview){$('#panel').classList.remove('ownedp');
    <div hidden><label class="f" for="fDir">Réalisateur</label><input type="text" id="fDir" value="${esc(edit.dir||'')}">
    <label class="f" for="fSyn">Pitch</label><textarea id="fSyn">${esc(edit.syn||'')}</textarea></div>
    <label class="f" for="fNote">Ma note perso</label><textarea id="fNote">${esc(edit.note||'')}</textarea>
-   <div class="foot actions">${isNew?'':'<button class="btn danger" id="del">Supprimer</button>'}<span class="sp"></span><button class="btn" id="cancel">Annuler</button><button class="btn red" id="ok">${isNew?'Ajouter':'Enregistrer'}</button></div>`;
+   <div class="foot actions${isNew||preview?'':' clean'}">${isNew?'':'<button class="btn danger" id="del">Supprimer</button>'}<span class="sp"></span><button class="btn red" id="fermer">Fermer</button><button class="btn" id="cancel">Annuler</button><button class="btn red" id="ok">${isNew?'Ajouter':'Enregistrer'}</button></div>`;
   p.dataset.new=isNew||preview?'1':'';
   if(preview){const d=$('#del');if(d)d.remove();$('#ok').textContent='Ajouter'}
   showSheet(isNew);
@@ -943,6 +944,7 @@ function backup(){
 }
 
 /* events */
+function dirty(){const a=document.querySelector('#panel .actions.clean');if(a)a.classList.remove('clean')}
 document.addEventListener('click',e=>{
   const ps=e.target.closest('.psyn, .row .syn');if(ps){ps.classList.toggle('open');return}
   const t=e.target.closest('button');if(!t)return;
@@ -960,8 +962,8 @@ document.addEventListener('click',e=>{
   if(d.osort!==undefined){sortBy=d.osort;try{localStorage.setItem('cz.sort',sortBy)}catch(e){}closeSheet();render();return}
   if(d.ogen!==undefined){fGenre=d.ogen;closeSheet();render();scrollTo(0,0);return}
   if(d.okind!==undefined){fKind=d.okind;render();openPicker('fil');return}
-  if(d.rp!==undefined){const cur=recoOf({reco:$('#fReco').value});const i=cur.indexOf(d.rp);i<0?cur.push(d.rp):cur.splice(i,1);setRecos(cur);return}
-  if(t.id==='recoAdd'){addReco();return}
+  if(d.rp!==undefined){dirty();const cur=recoOf({reco:$('#fReco').value});const i=cur.indexOf(d.rp);i<0?cur.push(d.rp):cur.splice(i,1);setRecos(cur);return}
+  if(t.id==='recoAdd'){dirty();addReco();return}
   if(d.oreco!==undefined){fReco=d.oreco;render();openPicker('fil');return}
   if(t.id==='fReset'){fKind='';fReco='';render();openPicker('fil');return}
   if(t.id==='close2'){closeSheet();scrollTo(0,0);return}
@@ -980,12 +982,12 @@ document.addEventListener('click',e=>{
   if(t.id==='syncNow'){t.textContent='…';pull().then(()=>settings());return}
   if(t.id==='dlJson'){const b=new Blob([JSON.stringify([...films.values()],null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='cinezentheque-'+new Date().toLocaleDateString('fr-CA')+'.json';a.click();return}
   if(t.id==='logout'){sb.auth.signOut().then(()=>{user=null;films=new Map();try{localStorage.removeItem(CACHE);localStorage.removeItem(PEND)}catch(e){}closeSheet();render()});return}
-  if(t.id==='close'||t.id==='cancel'){closeSheet();return}
+  if(t.id==='close'||t.id==='cancel'||t.id==='fermer'){closeSheet();return}
   if(t.id==='toastUndo'){if(undo)undo();undo=null;$('#toast').hidden=true;return}
   if(!edit&&t.id!=='copyJson'&&t.id!=='doImp'&&d.sadd===undefined)return;
-  if(d.st){edit.status=d.st;document.querySelectorAll('#fStatus button').forEach(x=>x.setAttribute('aria-pressed',x===t));$('#tierBox').hidden=d.st!=='vu';$('#intBox').hidden=d.st!=='avoir';$('#recoBox').hidden=!($('#panel').dataset.new==='1'||d.st==='avoir');return}
-  if(d.tier){edit.tier=d.tier==='?'?null:d.tier;document.querySelectorAll('#fTier button').forEach(x=>x.setAttribute('aria-pressed',x===t));return}
-  if(d.int!==undefined){edit.interest=edit.interest===+d.int?0:+d.int;document.querySelectorAll('#fInt button').forEach(x=>{x.setAttribute('aria-pressed',+x.dataset.int===edit.interest);if(x.classList.contains('star'))x.classList.toggle('lit',edit.interest>=+x.dataset.int)});return}
+  if(d.st){dirty();edit.status=d.st;document.querySelectorAll('#fStatus button').forEach(x=>x.setAttribute('aria-pressed',x===t));$('#tierBox').hidden=d.st!=='vu';$('#intBox').hidden=d.st!=='avoir';$('#recoBox').hidden=!($('#panel').dataset.new==='1'||d.st==='avoir');return}
+  if(d.tier){dirty();edit.tier=d.tier==='?'?null:d.tier;document.querySelectorAll('#fTier button').forEach(x=>x.setAttribute('aria-pressed',x===t));return}
+  if(d.int!==undefined){dirty();edit.interest=edit.interest===+d.int?0:+d.int;document.querySelectorAll('#fInt button').forEach(x=>{x.setAttribute('aria-pressed',+x.dataset.int===edit.interest);if(x.classList.contains('star'))x.classList.toggle('lit',edit.interest>=+x.dataset.int)});return}
   if(d.k){edit.kind=d.k;document.querySelectorAll('#fKind button').forEach(x=>x.setAttribute('aria-pressed',x===t));refreshPoster();return}
   if(d.gn){const i=edit.genres.indexOf(d.gn);i<0?edit.genres.push(d.gn):edit.genres.splice(i,1);t.setAttribute('aria-pressed',i<0);$('#compo').innerHTML=compo(edit.genres);refreshPoster();return}
   if(d.gup){const i=edit.genres.indexOf(d.gup);if(i>0){edit.genres.splice(i,1);edit.genres.splice(i-1,0,d.gup);$('#compo').innerHTML=compo(edit.genres);refreshPoster()}return}
@@ -1007,7 +1009,7 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()})
 $('#qx').addEventListener('click',()=>{$('#q').value='';$('#qx').hidden=true;render();$('#q').blur()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='q')e.target.blur();if(e.key==='Enter'&&e.target.id==='recoNew'){e.preventDefault();addReco()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
-document.addEventListener('input',e=>{if(e.target.id==='fTitle'&&edit&&$('#panel').dataset.new==='1'&&edit.tmdb){const c=$('#chosen');if(!c||e.target.value.trim()!==c.dataset.title){delete edit.tmdb;delete edit.cast;if(c)c.hidden=true;checkOwned()}}if(e.target.id==='q'){$('#qx').hidden=!e.target.value;render()}if(e.target.id==='fTitle'||e.target.id==='fYear')refreshPoster();if(e.target.id==='fTitle'&&$('#panel').dataset.new==='1'&&tmdbKey()){clearTimeout(aiFill.t);aiFill.t=setTimeout(()=>aiFill(true),450)}});
+document.addEventListener('input',e=>{if(e.target.id==='fNote')dirty();if(e.target.id==='fTitle'&&edit&&$('#panel').dataset.new==='1'&&edit.tmdb){const c=$('#chosen');if(!c||e.target.value.trim()!==c.dataset.title){delete edit.tmdb;delete edit.cast;if(c)c.hidden=true;checkOwned()}}if(e.target.id==='q'){$('#qx').hidden=!e.target.value;render()}if(e.target.id==='fTitle'||e.target.id==='fYear')refreshPoster();if(e.target.id==='fTitle'&&$('#panel').dataset.new==='1'&&tmdbKey()){clearTimeout(aiFill.t);aiFill.t=setTimeout(()=>aiFill(true),450)}});
 function importArr(a){let n=0;a.forEach(f=>{if(f&&f.id&&f.title&&['vu','avoir','eviter'].includes(f.status)){films.set(f.id,f);const o=pend();o[f.id]=f;setPend(o);n++}});cacheSave();render();dedupe();flush();return n}
 document.addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.files[0]){e.target.files[0].text().then(t=>{const a=JSON.parse(t);if(!Array.isArray(a))throw 0;const n=importArr(a);closeSheet();toast(n+' titres importés')}).catch(()=>{$('#bkMsg').textContent='Ce fichier n\'est pas une sauvegarde valide.'});return}});
 let skipPop=false;
