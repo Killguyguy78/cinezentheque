@@ -291,9 +291,9 @@ button.ci{text-align:left;align-items:stretch}
       <button class="add" id="addBtn">+ Ajouter</button>
     </div>
     <nav role="tablist">
+      <button role="tab" data-v="tous" aria-selected="false">Tous<b id="cTous"></b></button>
       <button role="tab" data-v="avoir" aria-selected="true">À voir<b id="cAvoir"></b></button>
       <button role="tab" data-v="vu" aria-selected="false">Vus<b id="cVu"></b></button>
-      <button role="tab" data-v="tous" aria-selected="false">Tous<b id="cTous"></b></button>
       <button role="tab" data-v="eviter" aria-selected="false">À éviter<b id="cEviter"></b></button>
       <button role="tab" data-v="conseil" aria-selected="false">Conseils</button>
     </nav>
@@ -332,7 +332,7 @@ const CFG=window.CZ_CONFIG||{};
 let films=new Map(), sb=null, user=null, mode='init';
 const tmdbKey=()=>{try{return localStorage.getItem('cz.tmdb')||CFG.tmdbKey||''}catch(e){return CFG.tmdbKey||''}};
 const VIEWS=['avoir','vu','tous','conseil','eviter'];
-let view=location.hash.slice(1)||'avoir'; if(!VIEWS.includes(view))view='avoir';
+let view=location.hash.slice(1)||'tous'; if(!VIEWS.includes(view))view='tous';
 let fGenre='', fKind='', fReco='', undo=null;
 
 function poster(f,cls=''){
@@ -890,7 +890,7 @@ document.addEventListener('input',e=>{if(e.target.id==='fTitle'&&edit&&$('#panel
 function importArr(a){let n=0;a.forEach(f=>{if(f&&f.id&&f.title&&['vu','avoir','eviter'].includes(f.status)){films.set(f.id,f);const o=pend();o[f.id]=f;setPend(o);n++}});cacheSave();render();dedupe();flush();return n}
 document.addEventListener('change',e=>{if(e.target.id==='impFile'&&e.target.files[0]){e.target.files[0].text().then(t=>{const a=JSON.parse(t);if(!Array.isArray(a))throw 0;const n=importArr(a);closeSheet();toast(n+' titres importés')}).catch(()=>{$('#bkMsg').textContent='Ce fichier n\'est pas une sauvegarde valide.'});return}});
 let skipPop=false;
-addEventListener('popstate',()=>{if(skipPop){skipPop=false;return}if(!$('#sheet').hidden)hideSheet();const h=location.hash.slice(1)||'avoir';if(VIEWS.includes(h)&&h!==view){view=h;render();scrollTo(0,0)}});
+addEventListener('popstate',()=>{if(skipPop){skipPop=false;return}if(!$('#sheet').hidden)hideSheet();const h=location.hash.slice(1)||'tous';if(VIEWS.includes(h)&&h!==view){view=h;render();scrollTo(0,0)}});
 
 /* boot */
 const had=cacheLoad();
