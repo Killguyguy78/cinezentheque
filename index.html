@@ -257,6 +257,8 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .top{gap:8px!important}
 .gear{width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--dim);border:1px solid var(--line)}
 .gear:active,.gear:hover{color:var(--gold);border-color:var(--gold)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
+.sgrid .ci{width:auto}
 </style>
 </head>
 <body>
@@ -387,8 +389,8 @@ function renderSearch(){
   const raw=$('#q').value.trim(), q=norm(raw);
   const mine=[...films.values()].filter(f=>norm(f.title+' '+(f.dir||'')+' '+(f.reco||'')+' '+(f.note||'')).includes(q)).sort((a,b)=>(b.vote||0)-(a.vote||0));
   const lab=f=>f.status==='vu'?`<span class="st vu">Vu${f.tier?' · '+esc(f.tier):''}</span>`:f.status==='eviter'?'<span class="st">À éviter</span>':'<span class="st av">À voir</span>';
-  return `<section class="sec"><h2>Dans ta liste</h2>${mine.length?'<div class="grid">'+mine.map(f=>`<button data-id="${esc(f.id)}" aria-label="${esc(f.title)}" class="gi">${poster(f)}<div class="gc">${lab(f)}</div></button>`).join('')+'</div>':'<p class="sub">Aucun de tes films ne correspond à « '+esc(raw)+' ».</p>'}</section>
-  <section class="sec"><h2>Sur TMDB</h2><div class="top10" id="sres">${tmdbKey()?'<p class="sub">Recherche…</p>':'<p class="sub">Ajoute ta clé TMDB dans Réglages pour chercher tous les films.</p>'}</div></section>`;
+  return `${mine.length?'<section class="sec"><h2>Dans ta liste</h2><div class="grid">'+mine.map(f=>`<button data-id="${esc(f.id)}" aria-label="${esc(f.title)}" class="gi">${poster(f)}<div class="gc">${lab(f)}</div></button>`).join('')+'</div></section>':''}
+  <section class="sec"><h2>Sur TMDB</h2>${mine.length?'':'<p class="sub">Pas dans ta liste. Voici les films qui peuvent correspondre :</p>'}<div class="${mine.length?'top10':'sgrid'}" id="sres">${tmdbKey()?'<p class="sub">Recherche…</p>':'<p class="sub">Ajoute ta clé TMDB dans Réglages pour chercher tous les films.</p>'}</div></section>`;
 }
 let sSeq=0;
 function fillSearch(){
